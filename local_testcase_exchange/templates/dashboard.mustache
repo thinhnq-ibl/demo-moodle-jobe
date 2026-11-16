@@ -262,6 +262,10 @@
                         </button>
                     </div>
                     <div class="modal-body p-3">
+                        <section class="border rounded p-3 mb-3 bg-white tce-saved-purpose">
+                            <h6 class="font-weight-bold mb-2">Lý do / giải trình của sinh viên</h6>
+                            <div style="white-space: pre-wrap; overflow-wrap: anywhere;">{{#purpose}}{{purpose}}{{/purpose}}{{^purpose}}Chưa có lý do.{{/purpose}}</div>
+                        </section>
                         {{^is_pending}}
                         <!-- Display existing review summary for approved/rejected/needs_explanation -->
                         <div class="card bg-white border p-3 mb-3">
@@ -931,6 +935,10 @@
                                 </td>
                                 <td>
                                     <pre class="mb-0 font-monospace bg-light p-1 border rounded" style="max-height: 80px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;">{{input_raw}}</pre>
+                                    <details class="tce-saved-run-details mt-2">
+                                        <summary class="small text-primary font-weight-bold">Lý do đã lưu</summary>
+                                        <div class="border rounded p-2 mt-2" style="white-space: pre-wrap; overflow-wrap: anywhere;">{{purpose}}</div>
+                                    </details>
                                 </td>
                                 <td>
                                     <pre class="mb-0 font-monospace bg-light p-1 border rounded" style="max-height: 80px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;">{{predicted_output}}</pre>
@@ -1077,7 +1085,13 @@
                     {{#contributions}}
                     <tr id="contrib_{{id}}">
                         <td><strong>#{{id}}</strong></td>
-                        <td><pre class="mb-0 font-monospace bg-light p-1 border rounded" style="white-space: pre-wrap; word-break: break-all;">{{input_normalized}}</pre></td>
+                        <td>
+                            <pre class="mb-0 font-monospace bg-light p-1 border rounded" style="white-space: pre-wrap; word-break: break-all;">{{input_normalized}}</pre>
+                            <details class="tce-saved-contribution-details mt-2">
+                                <summary class="small text-primary font-weight-bold">Lý do / giải trình đã lưu</summary>
+                                <div class="border rounded p-2 mt-2" style="white-space: pre-wrap; overflow-wrap: anywhere;">{{purpose}}</div>
+                            </details>
+                        </td>
                         <td><span class="badge badge-light border">{{category}}</span></td>
                         <td>
                             <span class="{{status_badge_class}}">{{status_label}}</span>

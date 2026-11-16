@@ -401,7 +401,8 @@ if ($service && data_submitted()) {
                 $studentcode,
                 $testinput,
                 $predictedoutput,
-                optional_param('purpose', '', PARAM_TEXT),
+                // Store plain-text comparisons such as n <= 1 verbatim; templates escape this value.
+                optional_param('purpose', '', PARAM_RAW_TRIMMED),
                 optional_param('category', 'normal', PARAM_ALPHANUMEXT),
                 optional_param('reflection', '', PARAM_TEXT)
             );
@@ -449,7 +450,7 @@ if ($service && data_submitted()) {
             $service->resubmit_explanation(
                 required_param('contribution_id', PARAM_INT),
                 (int) $USER->id,
-                required_param('explanation', PARAM_TEXT)
+                required_param('explanation', PARAM_RAW_TRIMMED)
             );
             redirect($PAGE->url, get_string('explanationsaved', 'local_testcase_exchange'), null, \core\output\notification::NOTIFY_SUCCESS);
         } else if ($action === 'claim_reward') {
