@@ -1,21 +1,21 @@
 # Demo plugin V1 — Thu thập dữ liệu với Testcase Exchange
 
-Bản thiết kế **1.4**, ngày 16/11/2026, cập nhật theo **sơ đồ 4.5** người dùng cung cấp. Mục tiêu: **210 giây (3 phút 30 giây)**, một giảng viên, một sinh viên, một bài tập. Theo yêu cầu mới, demo tập trung **mở lại kết quả đã lưu trên giao diện**, không có thao tác xuất CSV.
+Bản thiết kế **1.5**, ngày 16/11/2026, cập nhật theo **sơ đồ 4.5** người dùng cung cấp. Mục tiêu: **210 giây (3 phút 30 giây)**, một giảng viên, một sinh viên, một bài tập. Theo yêu cầu mới, demo tập trung **mở lại kết quả đã lưu trên giao diện**, không có thao tác xuất CSV.
 
 **Thông điệp:** Mỗi lượt thử cung cấp dữ liệu dự đoán và lý do. Testcase có input mới, output khớp và được giảng viên duyệt sẽ bổ sung vào ngân hàng chung.
 
-**Đã quay và xuất MP4 cuối cùng.** Xem [video và kết quả kiểm chứng](VIDEO_FINAL.md). Video thực tế khoảng 4 phút để giữ thời gian đọc; timeline 210 giây dưới đây là kế hoạch ban đầu.
+**Đã quay và xuất MP4 cuối cùng.** Xem [video và kết quả kiểm chứng](VIDEO_FINAL.md). Bản cuối đúng **3 phút 30 giây**. Đã tăng tốc đường đi từ Dashboard cho cả hai vai và bỏ giới thiệu cấu hình giáo viên. Timeline dưới đây khớp bản dựng cuối, làm tròn tới giây.
 
 ## 1. Đủ hai nhánh trong sơ đồ
 
 | Nội dung sơ đồ 4.5 | Thời gian | Bằng chứng trên màn hình |
 |---|---|---|
-| Nhập input, output dự đoán và lý do | 00:49–01:09 | Ba nội dung do sinh viên tự nhập trước phản hồi. |
-| Đối chiếu với lời giải chuẩn | 01:09–01:25 | Nhãn Không khớp Solution ở lần dự đoán sai. |
-| Input mới và output khớp | 01:25–01:48 | Tra cứu chưa có trong kho; lượt mới Khớp, nút gửi đóng góp. |
-| Sinh viên đề xuất · Giảng viên duyệt | 01:25–02:39 | Gửi → hỏi thêm → trả lời → chấp thuận và nhận xét. |
-| Ngân hàng testcase chung | 02:39–02:54 | Chính testcase vừa duyệt xuất hiện trong kho. |
-| Lưu dữ liệu nghiên cứu: mọi lượt, dự đoán sai, lý do | Ghi ngay khi thử; kiểm chứng 02:54–03:20 | Hai bản ghi khác ID, cùng input, dự đoán True/False, lý do từng lượt, kết quả đối chiếu và thời điểm. |
+| Nhập input, output dự đoán và lý do | 00:37–00:57 | Ba nội dung do sinh viên tự nhập trước phản hồi. |
+| Đối chiếu với lời giải chuẩn | 00:57–01:14 | Nhãn Không khớp Solution ở lần dự đoán sai. |
+| Input mới và output khớp | 01:14–01:37 | Tra cứu chưa có trong kho; lượt mới Khớp, nút gửi đóng góp. |
+| Sinh viên đề xuất · Giảng viên duyệt | 01:14–02:28 | Gửi → hỏi thêm → trả lời → chấp thuận và nhận xét. |
+| Ngân hàng testcase chung | 02:28–02:43 | Chính testcase vừa duyệt xuất hiện trong kho. |
+| Lưu dữ liệu nghiên cứu: mọi lượt, dự đoán sai, lý do | Ghi ngay khi thử; kiểm chứng 02:43–03:15 | Hai bản ghi khác ID, cùng input, dự đoán True/False, lý do từng lượt, kết quả đối chiếu và thời điểm. |
 
 **Nhánh lưu dữ liệu bắt đầu từ lượt thử, không đợi duyệt.** Cảnh dữ liệu ở cuối mở lại những gì đã ghi. Lượt sai không vào kho chung nhưng vẫn nằm trong dữ liệu nghiên cứu.
 
@@ -23,58 +23,56 @@ Bản thiết kế **1.4**, ngày 16/11/2026, cập nhật theo **sơ đồ 4.5*
 
 ## 2. Câu chuyện xuyên suốt
 
-Giảng viên giao bài is_prime(n) trên miền mọi số nguyên, chuẩn bị lời giải tham chiếu và chọn chế độ giảng viên duyệt. Sinh viên chọn số âm -7, ban đầu dự đoán True. Plugin báo không khớp và lưu lượt sai.
+Giảng viên giao bài is_prime(n) trên miền mọi số nguyên, sử dụng lời giải tham chiếu và chế độ giảng viên duyệt đã chuẩn bị sẵn; video bỏ phần giới thiệu cấu hình. Sinh viên chọn số âm -7, ban đầu dự đoán True. Plugin báo không khớp và lưu lượt sai.
 
 Sinh viên sửa dự đoán thành False, làm rõ lý do, chạy lại. Tra cứu input chưa có trong kho rồi gửi đóng góp. Giảng viên hỏi lỗi mà testcase có thể phát hiện; sinh viên giải thích; giảng viên chấp thuận.
 
 Hội đồng thấy testcase vào kho chung, đồng thời cả lượt sai và lượt sửa đúng vẫn nằm trong dữ liệu nghiên cứu. Kết thúc ở giao diện sinh viên nhận phản hồi.
 
-## 3. Timeline khoảng 3 phút 30 giây
+## 3. Timeline bản cuối 3 phút 30 giây
 
-| Thời gian | Vai / cảnh | Thao tác nhìn thấy |
+| Thời gian | Cảnh | Thao tác |
 |---|---|---|
-| 00:00–00:04 | Mở đầu · Hai nhánh dữ liệu | Tên plugin trên giao diện thật, nhãn hai nhánh. |
-| 00:04–00:31 | Giảng viên · Giao bài | Dashboard → khóa học → Quiz; mở câu hỏi nháp; cho thấy đề và lời giải; lưu; vào plugin xác nhận chế độ duyệt. |
-| 00:31–00:49 | Sinh viên · Vào plugin từ Moodle | Dashboard → khóa học → Quiz → attempt → câu hỏi → Check bài làm chuẩn bị sẵn → liên kết plugin. |
-| 00:49–01:09 | Sinh viên · Nhập testcase và lý do | Nhập print(is_prime(-7)), dự đoán True, lý do Kiểm tra số âm., phân loại boundary; chạy. |
-| 01:09–01:25 | Sinh viên · Dự đoán sai vẫn được lưu | Cuộn dòng mới nhất; giữ ID, thời gian và nhãn Không khớp Solution; tải lại trang và cho thấy cùng ID cùng dự đoán sai vẫn còn. |
-| 01:25–01:48 | Sinh viên · Input mới, output khớp, đề xuất | Sửa False và lý do; chạy; thấy hai lượt. Khám phá testcase → tra input chưa có trong kho; quay lại gửi lượt mới nhất. |
-| 01:48–02:05 | Giảng viên · Yêu cầu giải trình | Tải lại tab duyệt; đúng đề xuất; needs_explanation; nhập câu hỏi; lưu. |
-| 02:05–02:22 | Sinh viên · Sinh viên trả lời | Tải lại contributions; đọc yêu cầu; nhập giải thích đã chuẩn bị; gửi lại. |
-| 02:22–02:39 | Giảng viên · Duyệt và nhận xét | Tải lại; đọc giải trình đầy đủ; approved, rating 4, nhận xét; lưu. |
-| 02:39–02:54 | Giảng viên · Ngân hàng chung | Tab bank, mục đóng góp được duyệt; chỉ đúng ID, input -7, output False, lý do và người đóng góp. |
-| 02:54–03:20 | Sinh viên · Mở lại kết quả đã lưu | Trở lại phiên sinh viên, mở lịch sử và tải lại trang. Giữ hai dòng cùng input, khác ID, dự đoán True/False và đối chiếu sai/đúng. Mở chi tiết từng lượt để đọc lý do gốc và lý do đã sửa; giữ mỗi chi tiết ít nhất 6 giây. Không thực hiện tải tệp. |
-| 03:20–03:30 | Sinh viên · Nhận phản hồi và kết thúc | Mở contributions; giữ trọn trạng thái đã duyệt, 4 sao và nhận xét thật ít nhất 8 giây sau khi hiển thị ổn định; kết thúc. |
+| 00:00–00:03 | Giáo viên vào Dashboard | Mở đầu tại Dashboard Moodle của giáo viên. |
+| 00:03–00:21 | Giáo viên giao bài | Đi nhanh từ Dashboard qua khóa học và Quiz; mở đề, cuộn và lưu. Bỏ phần giới thiệu cấu hình và các tab giáo viên. |
+| 00:21–00:37 | Sinh viên vào bài | Dashboard → khóa học → Quiz → attempt → câu hỏi → Check bài làm chuẩn bị sẵn → liên kết plugin. |
+| 00:37–00:57 | Sinh viên tạo testcase | Nhập print(is_prime(-7)), dự đoán True, lý do Kiểm tra số âm., phân loại boundary; chạy. |
+| 00:57–01:14 | Xem kết quả dự đoán sai | Cuộn dòng mới nhất; giữ ID, thời gian và nhãn Không khớp Solution; tải lại trang và cho thấy cùng ID cùng dự đoán sai vẫn còn. |
+| 01:14–01:37 | Sửa dự đoán và gửi testcase | Sửa False và lý do; chạy; thấy hai lượt. Khám phá testcase → tra input chưa có trong kho; quay lại gửi lượt mới nhất. |
+| 01:37–01:54 | Giáo viên yêu cầu giải trình | Tải lại tab duyệt; đúng đề xuất; needs_explanation; nhập câu hỏi; lưu. |
+| 01:54–02:11 | Sinh viên gửi giải trình | Tải lại contributions; đọc yêu cầu; nhập giải thích đã chuẩn bị; gửi lại. |
+| 02:11–02:28 | Giáo viên duyệt testcase | Tải lại; đọc giải trình đầy đủ; approved, rating 4, nhận xét; lưu. |
+| 02:28–02:43 | Xem ngân hàng testcase chung | Tab bank, mục đóng góp được duyệt; chỉ đúng ID, input -7, output False, lý do và người đóng góp. |
+| 02:43–03:15 | Mở lại kết quả đã lưu | Trở lại phiên sinh viên, mở lịch sử và tải lại trang. Giữ hai dòng cùng input, khác ID, dự đoán True/False và đối chiếu sai/đúng. Mở chi tiết từng lượt để đọc lý do gốc và lý do đã sửa; giữ mỗi chi tiết ít nhất 6 giây. Không thực hiện tải tệp. |
+| 03:15–03:30 | Sinh viên nhận phản hồi | Mở contributions; giữ trọn trạng thái đã duyệt, 4 sao và nhận xét thật ít nhất 8 giây sau khi hiển thị ổn định; kết thúc. |
 
-Từ 00:49 đến hết dành **161/210 giây** cho testcase và hai nhánh sơ đồ. Đã tăng 30 giây so với bản 1.2 để có điểm dừng và đọc kết quả; đổi thưởng, bảng xếp hạng, nhập XML và hạ tầng dành cho clip phụ/phần hỏi đáp.
+Mốc chính xác theo frame nằm trong [manifest bản dựng](../../verification_evidence/demo_plugin_v1_3m30_manifest.json). Phần mở lại kết quả đã lưu dài 32 giây, phản hồi cuối dài khoảng 14,6 giây.
 
-## 4. Lời dẫn để trình chiếu
+## 4. Lời dẫn theo cảnh
 
-**00:00–00:04.** “Testcase Exchange thu thập dữ liệu thử nghiệm và hỗ trợ xây dựng ngân hàng testcase chung.”
+**00:00–00:03.** Testcase Exchange thu thập dữ liệu thử nghiệm và hỗ trợ xây dựng ngân hàng testcase chung.
 
-**00:04–00:31.** “Giảng viên giao bài kiểm tra số nguyên tố trên miền số nguyên, chuẩn bị lời giải tham chiếu và bật chế độ duyệt. Sinh viên sẽ tạo testcase cho chính bài tập này trong Moodle.”
+**00:03–00:21.** Giáo viên giao bài kiểm tra số nguyên tố trên miền số nguyên và lưu đề bài trong Moodle.
 
-**00:31–00:49.** “Sinh viên vào khóa học, mở Quiz và câu hỏi lập trình, kiểm tra bài làm rồi chọn Testcase Exchange.”
+**00:21–00:37.** Sinh viên vào khóa học, mở Quiz và câu hỏi lập trình, kiểm tra bài làm rồi chọn Testcase Exchange.
 
-**00:49–01:09.** “Sinh viên nhập đầu vào âm bảy, dự đoán True và ghi lý do kiểm tra số âm. Đây là thông tin do sinh viên tự cung cấp trước khi nhận phản hồi.”
+**00:37–00:57.** Sinh viên nhập đầu vào âm bảy, dự đoán True và ghi lý do kiểm tra số âm. Đây là thông tin do sinh viên tự cung cấp trước khi nhận phản hồi.
 
-**01:09–01:25.** “Dự đoán chưa khớp với lời giải tham chiếu. Lượt thử và lý do vẫn được lưu, dù testcase chưa đủ điều kiện đề xuất.”
+**00:57–01:14.** Dự đoán chưa khớp với lời giải tham chiếu. Lượt thử và lý do vẫn được lưu, dù testcase chưa đủ điều kiện đề xuất.
 
-**01:25–01:48.** “Sinh viên sửa dự đoán thành False và làm rõ lý do. Lượt mới khớp; lượt cũ vẫn còn. Đầu vào chưa có trong kho nên em gửi đề xuất.”
+**01:14–01:37.** Sinh viên sửa dự đoán thành False và làm rõ lý do. Lượt mới khớp; lượt cũ vẫn còn. Đầu vào chưa có trong kho nên em gửi đề xuất.
 
-**01:48–02:05.** “Giảng viên xem testcase và hỏi thêm: ca này giúp phát hiện lỗi cài đặt nào? Yêu cầu được gửi về cho sinh viên.”
+**01:37–01:54.** Giảng viên xem testcase và hỏi thêm: ca này giúp phát hiện lỗi cài đặt nào? Yêu cầu được gửi về cho sinh viên.
 
-**02:05–02:22.** “Sinh viên giải thích rằng ca số âm kiểm tra trường hợp cài đặt bỏ qua điều kiện n không lớn hơn một, rồi gửi lại.”
+**01:54–02:11.** Sinh viên giải thích rằng ca số âm kiểm tra trường hợp cài đặt bỏ qua điều kiện n không lớn hơn một, rồi gửi lại.
 
-**02:22–02:39.** “Giảng viên đọc phần giải thích, chấp thuận testcase và gửi nhận xét cụ thể. Đối chiếu tự động và quyết định thẩm định là hai bước riêng.”
+**02:11–02:28.** Giảng viên đọc phần giải thích, chấp thuận testcase và gửi nhận xét cụ thể. Đối chiếu tự động và quyết định thẩm định là hai bước riêng.
 
-**02:39–02:54.** “Testcase được duyệt xuất hiện trong ngân hàng chung, với đầu vào, kết quả kỳ vọng và nguồn đóng góp. Đây là nhánh phát triển ngân hàng testcase.”
+**02:28–02:43.** Testcase được duyệt xuất hiện trong ngân hàng chung, với đầu vào, kết quả kỳ vọng và nguồn đóng góp. Đây là nhánh phát triển ngân hàng testcase.
 
-**02:54–03:20.** “Mở lại lịch sử sau khi tải trang, cả lượt dự đoán sai và lượt sửa đúng vẫn còn. Mỗi lượt giữ đầu vào, dự đoán, lý do và thời điểm riêng. Việc được duyệt không xóa lần thử sai.”
+**02:43–03:15.** Mở lại lịch sử sau khi tải trang, cả lượt dự đoán sai và lượt sửa đúng vẫn còn. Mỗi lượt giữ đầu vào, dự đoán, lý do và thời điểm riêng. Việc được duyệt không xóa lần thử sai.
 
-**03:20–03:30.** “Sinh viên nhận phản hồi; hệ thống giữ dữ liệu thử nghiệm và testcase được duyệt.”
-
-Đọc thử trước khi thu âm; để khoảng lặng cho hội đồng đọc giao diện. SRT là nhãn cảnh ngắn, không phải toàn bộ lời dẫn.
+**03:15–03:30.** Sinh viên nhận phản hồi; hệ thống giữ dữ liệu thử nghiệm và testcase được duyệt.
 
 ## 5. Dữ liệu nhập sẵn và bảng nghiên cứu
 

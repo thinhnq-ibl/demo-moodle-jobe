@@ -1,9 +1,9 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "title": "Thu thập dữ liệu với Testcase Exchange",
   "reference": "Sơ đồ 4.5 do người dùng cung cấp",
   "date": "2026-11-16",
-  "status": "design_only_not_recorded",
+  "status": "Đã dựng và kiểm tra bản MP4 đúng 210 giây",
   "duration_seconds": 210,
   "verification_method": "Tải lại trang và mở đúng bản ghi trên giao diện plugin.",
   "excluded_actions": [
@@ -48,15 +48,15 @@
   "scenes": [
     {
       "id": 1,
-      "start": 0,
-      "end": 4,
+      "start": 0.0,
+      "end": 3.0,
       "role": "teacher",
-      "title": "Dashboard Moodle",
+      "title": "Giáo viên vào Dashboard",
       "diagram_nodes": [],
       "caption": [
         "Giáo viên vào Dashboard"
       ],
-      "action": "Bắt đầu tại Dashboard Moodle, giữ tên trang trước khi vào khóa học.",
+      "action": "Mở đầu tại Dashboard Moodle của giáo viên.",
       "narration": "Testcase Exchange thu thập dữ liệu thử nghiệm và hỗ trợ xây dựng ngân hàng testcase chung.",
       "protected_holds": [
         {
@@ -69,16 +69,16 @@
     },
     {
       "id": 2,
-      "start": 4,
-      "end": 31,
+      "start": 3.0,
+      "end": 21.0,
       "role": "teacher",
       "title": "Giao bài",
       "diagram_nodes": [],
       "caption": [
         "Giáo viên giao bài"
       ],
-      "action": "Dashboard → khóa học → Quiz; mở câu hỏi nháp; cho thấy đề và lời giải; lưu; vào plugin xác nhận chế độ duyệt.",
-      "narration": "Giảng viên giao bài kiểm tra số nguyên tố trên miền số nguyên, chuẩn bị lời giải tham chiếu và bật chế độ duyệt. Sinh viên sẽ tạo testcase cho chính bài tập này trong Moodle.",
+      "action": "Đi nhanh từ Dashboard qua khóa học và Quiz; mở đề, cuộn và lưu. Bỏ phần giới thiệu cấu hình và các tab giáo viên.",
+      "narration": "Giáo viên giao bài kiểm tra số nguyên tố trên miền số nguyên và lưu đề bài trong Moodle.",
       "protected_holds": [
         {
           "subject": "Đầu trang plugin giảng viên",
@@ -94,8 +94,8 @@
     },
     {
       "id": 3,
-      "start": 31,
-      "end": 49,
+      "start": 21.0,
+      "end": 37.0,
       "role": "student",
       "title": "Vào plugin từ Moodle",
       "diagram_nodes": [],
@@ -115,8 +115,8 @@
     },
     {
       "id": 4,
-      "start": 49,
-      "end": 69,
+      "start": 37.0,
+      "end": 57.03333333333333,
       "role": "student",
       "title": "Nhập testcase và lý do",
       "diagram_nodes": [
@@ -142,8 +142,8 @@
     },
     {
       "id": 5,
-      "start": 69,
-      "end": 85,
+      "start": 57.03333333333333,
+      "end": 74.13333333333334,
       "role": "student",
       "title": "Dự đoán sai vẫn được lưu",
       "diagram_nodes": [
@@ -170,8 +170,8 @@
     },
     {
       "id": 6,
-      "start": 85,
-      "end": 108,
+      "start": 74.13333333333334,
+      "end": 97.4,
       "role": "student",
       "title": "Input mới, output khớp, đề xuất",
       "diagram_nodes": [
@@ -195,8 +195,8 @@
     },
     {
       "id": 7,
-      "start": 108,
-      "end": 125,
+      "start": 97.4,
+      "end": 114.4,
       "role": "teacher",
       "title": "Yêu cầu giải trình",
       "diagram_nodes": [
@@ -218,8 +218,8 @@
     },
     {
       "id": 8,
-      "start": 125,
-      "end": 142,
+      "start": 114.4,
+      "end": 131.43333333333334,
       "role": "student",
       "title": "Sinh viên trả lời",
       "diagram_nodes": [
@@ -241,8 +241,8 @@
     },
     {
       "id": 9,
-      "start": 142,
-      "end": 159,
+      "start": 131.43333333333334,
+      "end": 148.36666666666667,
       "role": "teacher",
       "title": "Duyệt và nhận xét",
       "diagram_nodes": [
@@ -264,8 +264,8 @@
     },
     {
       "id": 10,
-      "start": 159,
-      "end": 174,
+      "start": 148.36666666666667,
+      "end": 163.36666666666667,
       "role": "teacher",
       "title": "Ngân hàng chung",
       "diagram_nodes": [
@@ -291,8 +291,8 @@
     },
     {
       "id": 11,
-      "start": 174,
-      "end": 200,
+      "start": 163.36666666666667,
+      "end": 195.36666666666667,
       "role": "student",
       "title": "Mở lại kết quả đã lưu",
       "diagram_nodes": [
@@ -322,8 +322,8 @@
     },
     {
       "id": 12,
-      "start": 200,
-      "end": 210,
+      "start": 195.36666666666667,
+      "end": 210.0,
       "role": "student",
       "title": "Nhận phản hồi và kết thúc",
       "diagram_nodes": [
@@ -346,7 +346,7 @@
     }
   ],
   "original_duration_guidance_seconds": 180,
-  "duration_policy": "Ưu tiên thời gian đọc; bản gốc quay đủ chậm. Mục tiêu dựng 210 giây, nới theo rehearsal nếu cần, không tăng tốc kết quả hoặc cắt khoảng đọc tối thiểu.",
+  "duration_policy": "Bản cuối đúng 210 giây. Tăng tốc đường đi từ Dashboard cho cả hai vai và cuộn phần ra đề; bỏ giới thiệu cấu hình giáo viên. Giữ nhịp đọc kết quả, giải trình và phản hồi.",
   "recording_policy": {
     "viewport": {
       "width": 1920,
@@ -397,5 +397,6 @@
     "visibility": "Liên tục trong toàn bộ cảnh theo đúng tài khoản đang thao tác, kể cả cuộn và tải trang.",
     "switch": "Đổi cùng frame chuyển vai; không hiện hai vai đồng thời, không fade kéo dài nhãn cũ.",
     "layout": "Nhãn nằm trong dải 64 px phía trên, ngoài vùng trang. Chú thích nằm trong dải 96 px phía dưới; không che header/footer."
-  }
+  },
+  "render_manifest": "../../verification_evidence/demo_plugin_v1_3m30_manifest.json"
 }
