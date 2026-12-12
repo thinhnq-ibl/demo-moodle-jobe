@@ -1,0 +1,113 @@
+name: io-example-builder-mvp
+
+services:
+  mariadb:
+    image: mariadb:10.11
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: moodle
+      MARIADB_USER: moodle
+      MARIADB_PASSWORD: moodlepassword
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks:
+      - database
+
+  grading-jobe:
+    image: trampgeek/jobeinabox:latest
+    networks:
+      - grading
+
+  builder-jobe:
+    image: trampgeek/jobeinabox:latest
+    networks:
+      - sandbox
+
+  builder-tls:
+    image: caddy:2-alpine
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      runner:
+        ipv4_address: 172.30.97.2
+      sandbox: {}
+
+  export-ca:
+    image: caddy:2-alpine
+    depends_on:
+      - builder-tls
+    network_mode: none
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cert=/data/caddy/pki/authorities/local/root.crt
+        for attempt in $$(seq 1 30); do
+          if [ -s "$$cert" ]; then
+            cp "$$cert" /mvp-ca/root.crt
+            exit 0
+          fi
+          sleep 1
+        done
+        echo 'Caddy did not generate the Jobe TLS CA' >&2
+        exit 1
+    volumes:
+      - caddy-data:/data:ro
+      - mvp-ca:/mvp-ca
+
+  moodle:
+    build: .
+    ports:
+      - "127.0.0.1:${MVP_PORT:-8081}:80"
+    environment:
+      MOODLE_WWWROOT: http://localhost:${MVP_PORT:-8081}
+      MOODLE_DB_HOST: mariadb
+      MOODLE_DB_NAME: moodle
+      MOODLE_DB_USER: moodle
+      MOODLE_DB_PASSWORD: moodlepassword
+      MOODLE_ADMIN_PASSWORD: "${MVP_ADMIN_PASSWORD:-AdminPassword123!}"
+      JOBE_HOST: grading-jobe
+      IO_EXAMPLE_BUILDER_JOBE_ORIGIN: https://builder-tls
+    volumes:
+      - moodledata:/var/www/moodledata
+      - ./local_io_example_builder:/var/www/html/local/io_example_builder:ro
+      - ./quizaccess_io_example_builder:/var/www/html/mod/quiz/accessrule/io_example_builder:ro
+      - ./docker/blocked-hosts:/etc/moodle-mvp/blocked-hosts:ro
+      - mvp-ca:/var/run/mvp-ca:ro
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      grading-jobe:
+        condition: service_started
+      builder-jobe:
+        condition: service_started
+      export-ca:
+        condition: service_completed_successfully
+    networks:
+      - database
+      - grading
+      - runner
+
+networks:
+  database:
+    internal: true
+  grading:
+    internal: true
+  runner:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.97.0/28
+  sandbox:
+    internal: true
+
+volumes:
+  database:
+  moodledata:
+  caddy-data:
+  mvp-ca:

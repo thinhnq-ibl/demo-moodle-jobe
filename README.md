@@ -1,50 +1,29 @@
-# Moodle CodeRunner & Testcase Exchange Platform (v2.3.1-beta)
+# Chạy thử I/O Example Builder
 
-Nền tảng kiểm thử và trao đổi testcase giữa sinh viên cho các câu hỏi lập trình CodeRunner trên Moodle LMS, tích hợp cụm Jobe Sandbox chạy song song.
+Môi trường này dùng Moodle 4.4, CodeRunner và hai thành phần I/O Example Builder `local_io_example_builder` 2.4.4 beta và `quizaccess_io_example_builder` 2.3.3 beta.
 
----
+## Khởi động
 
-## 1. Cấu Trúc Dự Án & Các Thành Phần
+Clone nhánh `mvp` rồi chạy với Docker Compose v2.
 
-| Thư mục / Tệp tin | Vai trò kiến trúc |
-| :--- | :--- |
-| `local_testcase_exchange/` | Plugin Moodle chính: Quản lý quy trình chạy thử riêng tư, nộp đề xuất, chuẩn hóa testcase, thẩm định, đổi thưởng và bảng xếp hạng (`local_testcase_exchange`). CSDL lưu tại các bảng `{local_tce_*}` của Moodle. |
-| `quizaccess_testcaseexchange/` | Subplugin quy tắc truy cập Quiz: Bật/tắt tính năng trao đổi testcase theo từng bài Quiz (`quizaccess_testcaseexchange`). |
-| `docker-compose.yml` | Môi trường Docker tích hợp: MariaDB, Cụm 2 Jobe sandbox (`jobe1:4001`, `jobe2:4002`), và ứng dụng Moodle (`moodle_app:8080`). |
-| `docs/` | Tài liệu đặc tả, checklist phát hành (`PUBLIC_RELEASE_CHECKLIST.md`), bản nháp Moodle Marketplace (`MARKETPLACE_LISTING.md`). |
+```bash
+git clone --branch mvp --single-branch https://github.com/thinhnq-ibl/demo-moodle-jobe.git
+cd demo-moodle-jobe
+docker compose up --build -d
+docker compose logs -f moodle
+```
 
----
+Mở Moodle tại [http://localhost:8081](http://localhost:8081) sau khi log báo Apache đã khởi động. Tài khoản demo là `admin` / `AdminPassword123!`. Có thể đặt `MVP_ADMIN_PASSWORD` trước lần khởi động đầu tiên và `MVP_PORT=8082` nếu cổng 8081 đang được dùng.
 
-## 2. Kiến Trúc Hệ Thống & Bảo Mật
+Môi trường có cơ sở dữ liệu mới để tạo dữ liệu kiểm thử. Moodle dùng một Jobe cho CodeRunner và một Jobe riêng qua HTTPS để kiểm tra ví dụ. Máy chủ chỉ công bố cổng Moodle trên localhost. Cấu hình cURL giữ các dải chặn mặc định của Moodle 4.4 và cho phép đúng địa chỉ của proxy TLS trong mạng nội bộ của demo.
 
-1. **CSDL Nội Bộ Chuẩn Moodle**:
-   - Toàn bộ dữ liệu (chính sách, lịch sử chạy, đóng góp, thẩm định, trao thưởng) lưu trữ trực tiếp trong CSDL Moodle thông qua Moodle XMLDB và Core DML (`$DB`).
-   - Tương thích đầy đủ với MariaDB, MySQL và PostgreSQL.
-   - Không yêu cầu CSDL bên ngoài và không yêu cầu cấp quyền CSDL cho máy chủ sandbox Jobe.
+## Kiểm thử trên Moodle
 
-2. **Cụm Jobe Sandbox Độc Lập (Stateless REST API)**:
-   - Cụm Jobe sandbox chạy độc lập trên mạng Docker cô lập, chỉ tiếp nhận mã nguồn và testcase qua REST API (`/jobe/index.php/restapi/...`) và trả về kết quả stdout/stderr/outcome.
-   - Cơ chế cân bằng tải và chịu lỗi (Failover) tự động luân chuyển giữa các node `jobe1` và `jobe2`.
+1. Đăng nhập quản trị và mở [trang kiểm tra kết nối Jobe](http://localhost:8081/local/io_example_builder/health.php). Kiểm tra runner hỗ trợ Python 3.
+2. Tạo khóa học và ghi danh hai tài khoản học viên. Tạo Quiz luyện tập với **Maximum grade = 0**, tắt giới hạn thời gian và dùng **No groups**. Bật **I/O Example Builder** trong thiết lập Quiz.
+3. Thêm câu CodeRunner loại **Python 3** hoặc **Python 3 with input**. Thử đề bài đọc một số nguyên và in gấp đôi. Điền mã đáp án mẫu `print(2 * int(input()))`. Thêm testcase CodeRunner phù hợp nếu mẫu câu hỏi yêu cầu.
+4. Trong trang chính sách của I/O Example Builder, cho phép kiểm tra bằng **standard input** cho câu hỏi và bật phản hồi riêng cùng kho ví dụ.
+5. Đăng nhập một học viên và mở I/O Example Builder từ trang Quiz. Nhập input `7`, output dự đoán `14` và giải thích rằng chương trình nhân đôi số đã đọc. Kiểm tra phản hồi khớp và chia sẻ ví dụ. Thử input `8` với output dự đoán `17` để kiểm tra phản hồi khi dự đoán sai.
+6. Đăng nhập học viên thứ hai. Nộp lại ví dụ `7 → 14` và kiểm tra kho chỉ có một bản. Nếu thử nộp hội thoại AI, dùng tệp TXT hoặc Markdown giả lập và kiểm tra nội dung chỉ xuất hiện ở phần nộp riêng.
 
-3. **Tường Lửa Phân Quyền & Bảo Mật Dữ Liệu**:
-   - **Tách biệt quyền hạn**: Sinh viên chỉ có quyền chạy thử và gửi đề xuất (`local/testcase_exchange:contribute`); chỉ giảng viên/trợ giảng mới có quyền thẩm định (`review`) và cấu hình chính sách (`manage`).
-   - **Zero Oracle Leakage**: Sinh viên không bao giờ nhìn thấy mã giải tham chiếu (oracle) trong giao diện.
-   - **Tuân thủ Moodle Privacy API**: Cung cấp đầy đủ chức năng tìm kiếm ngữ cảnh, xuất dữ liệu và xóa dữ liệu cá nhân theo GDPR.
-
----
-
-## 3. Bản Quyền & Giấy Phép (Licensing)
-
-- Mã nguồn 2 Moodle plugins (`local_testcase_exchange` và `quizaccess_testcaseexchange`): Phát hành theo **GNU General Public License v3.0 or later (GPL-3.0-or-later)**.
-- Các script cấu hình Docker và kiểm thử hỗ trợ: Phát hành theo **MIT License**.
-- Chi tiết xem tại [LICENSE](file:///d:/demo-moodle-jobe/LICENSE).
-
----
-
-## 4. Kiểm Thử & Kiểm Định Phát Hành (Release Readiness Audit)
-
-Hệ thống đã trải qua kiểm định 4 phần bắt buộc:
-- **Test A (Isolation & Migration)**: Xác minh độc lập chính sách giữa các Quiz dùng chung câu hỏi (`uq_quiz_question`) và kiểm thử kịch bản nâng cấp schema.
-- **Test B (Permission & Privacy)**: Kiểm tra tường lửa capabilities, chặn rò rỉ oracle và kiểm tra Moodle Privacy API.
-- **Test C (CodeRunner Compatibility)**: Kiểm định tương thích thực thi `python3` và `python3_w_input` trên sandbox Jobe.
-- **Test D (Concurrent Deduplication)**: Kiểm thử nộp bài đồng thời, xác minh khóa canonical chống trùng lặp và tính idempotent khi nhận thưởng.
+Tắt môi trường bằng `docker compose down`. Dữ liệu kiểm thử vẫn có khi khởi động lại vì Compose sử dụng volume riêng.

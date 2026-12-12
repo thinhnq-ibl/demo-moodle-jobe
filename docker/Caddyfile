@@ -1,0 +1,10 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+https://builder-tls {
+	tls internal
+	reverse_proxy builder-jobe:80
+}

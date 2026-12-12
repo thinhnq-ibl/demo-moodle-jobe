@@ -1,0 +1,86 @@
+{{!
+    @template local_io_example_builder/policy
+
+    Displays teacher settings for sharing and checking examples.
+
+    Example context (json):
+    {
+        "has_question": true,
+        "practice_supported": true,
+        "course_id": 4,
+        "question_key": "7:11",
+        "sesskey": "examplesesskey",
+        "back_url": "/local/io_example_builder/index.php?course=4&question=7:11",
+        "questions": [{"value": "7:11", "label": "Count positive integers", "selected": true}],
+        "settings": {"enabled": true, "show_oracle_output": true, "max_runs_per_minute": 10, "max_input_bytes": 8192},
+        "input_modes": [{"value": "stdin", "label": "Standard input", "selected": true}],
+        "normalization_modes": [{"value": "trim", "selected": true}]
+    }
+}}
+<a href="{{back_url}}">{{#str}} nav_testcase_bank, local_io_example_builder {{/str}}</a>
+{{^has_question}}<p class="mt-3">{{#str}} mvp_no_questions, local_io_example_builder {{/str}}</p>{{/has_question}}
+{{#has_question}}
+<form class="form-inline my-3" method="get">
+    <input type="hidden" name="course" value="{{course_id}}">
+    <label class="mr-2" for="policy-question">{{#str}} mvp_question, local_io_example_builder {{/str}}</label>
+    <select class="form-control mr-2" id="policy-question" name="question">
+        {{#questions}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/questions}}
+    </select>
+    <button class="btn btn-secondary" type="submit">{{#str}} mvp_open, local_io_example_builder {{/str}}</button>
+</form>
+{{^practice_supported}}<div class="alert alert-warning" role="status">{{#str}} safe_practice_only, local_io_example_builder {{/str}}</div>{{/practice_supported}}
+{{#runner_unconfigured}}<div class="alert alert-warning" role="status">{{#str}} safe_runner_required, local_io_example_builder {{/str}}</div>{{/runner_unconfigured}}
+<form method="post" class="mb-4">
+    <input type="hidden" name="course" value="{{course_id}}">
+    <input type="hidden" name="question" value="{{question_key}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="save_sharing">
+    <fieldset>
+        <legend>{{#str}} mvp_quiz_settings, local_io_example_builder {{/str}}</legend>
+        <div class="form-check">
+            <label><input class="form-check-input" type="checkbox" name="enabled" value="1" {{#settings.enabled}}checked{{/settings.enabled}} {{^practice_supported}}disabled{{/practice_supported}}> {{#str}} mvp_enable, local_io_example_builder {{/str}}</label>
+        </div>
+        <div class="form-check">
+            <label><input class="form-check-input" type="checkbox" name="show_oracle_output" value="1" {{#settings.show_oracle_output}}checked{{/settings.show_oracle_output}}> {{#str}} mvp_show_private, local_io_example_builder {{/str}}</label>
+        </div>
+        <div class="form-check mb-2">
+            <label><input class="form-check-input" type="checkbox" name="show_shared_output" value="1" {{#settings.show_shared_output}}checked{{/settings.show_shared_output}}> {{#str}} mvp_show_shared, local_io_example_builder {{/str}}</label>
+        </div>
+        <details class="mb-3">
+            <summary>{{#str}} mvp_limits, local_io_example_builder {{/str}}</summary>
+            <div class="form-group">
+                <label for="io-max-runs">{{#str}} mvp_max_runs, local_io_example_builder {{/str}}</label>
+                <input class="form-control" id="io-max-runs" type="number" name="max_runs_per_minute" min="1" max="10" value="{{settings.max_runs_per_minute}}" required>
+            </div>
+            <div class="form-group">
+                <label for="io-max-bytes">{{#str}} maxinputbytes, local_io_example_builder {{/str}}</label>
+                <input class="form-control" id="io-max-bytes" type="number" name="max_input_bytes" min="64" max="8192" value="{{settings.max_input_bytes}}" required>
+            </div>
+        </details>
+        <button type="submit" class="btn btn-primary">{{#str}} savechanges {{/str}}</button>
+    </fieldset>
+</form>
+<form method="post">
+    <input type="hidden" name="course" value="{{course_id}}">
+    <input type="hidden" name="question" value="{{question_key}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="save_execution">
+    <fieldset>
+        <legend>{{#str}} mvp_question_settings, local_io_example_builder {{/str}}</legend>
+        <p>{{#str}} safe_question_help, local_io_example_builder {{/str}}</p>
+        <div class="form-group">
+            <label for="io-mode">{{#str}} inputmode, local_io_example_builder {{/str}}</label>
+            <select class="form-control" id="io-mode" name="input_mode">
+                {{#input_modes}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/input_modes}}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="io-normalization">{{#str}} mvp_normalization, local_io_example_builder {{/str}}</label>
+            <select class="form-control" id="io-normalization" name="normalization_mode">
+                {{#normalization_modes}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{value}}</option>{{/normalization_modes}}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">{{#str}} savechanges {{/str}}</button>
+    </fieldset>
+</form>
+{{/has_question}}

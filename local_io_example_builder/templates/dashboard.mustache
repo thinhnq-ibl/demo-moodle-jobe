@@ -1,0 +1,225 @@
+{{!
+    @template local_io_example_builder/dashboard
+
+    Displays the example builder, shared library and teacher's contribution list.
+
+    Example context (json):
+    {
+        "dashboard": true,
+        "student": true,
+        "has_question": true,
+        "course_id": 4,
+        "home_url": "/local/io_example_builder/index.php",
+        "base_url": "/local/io_example_builder/index.php?course=4&question=7:11",
+        "back_to_quiz": "/mod/quiz/view.php?id=12",
+        "library_url": "/local/io_example_builder/index.php?course=4&question=7:11&library=1",
+        "question_name": "Count positive integers",
+        "question_text": "<p>Count the positive integers in the input.</p>",
+        "question_options": [{"value": "7:11", "label": "Count positive integers", "selected": true}],
+        "input_hint": "Enter a list of integers.",
+        "form": {"input_raw": "[0, 3, -2]", "predicted_output": "1", "purpose": "Zero is excluded."},
+        "ai_options": [{"value": "none", "label": "No AI", "selected": true}],
+        "can_run": true,
+        "sesskey": "examplesesskey"
+    }
+}}
+{{#coursehub}}
+<ul>
+    {{#courses}}<li><a href="{{url}}">{{name}}</a></li>{{/courses}}
+</ul>
+{{^courses}}<p>{{#str}} mvp_no_questions, local_io_example_builder {{/str}}</p>{{/courses}}
+{{/coursehub}}
+{{#dashboard}}
+<a href="{{home_url}}">{{#str}} allcourses, local_io_example_builder {{/str}}</a>
+{{^has_question}}
+<p class="mt-3">{{#str}} mvp_no_questions, local_io_example_builder {{/str}}</p>
+{{/has_question}}
+{{#has_question}}
+<form class="form-inline my-3" method="get">
+    <input type="hidden" name="course" value="{{course_id}}">
+    {{#preview}}<input type="hidden" name="preview" value="1">{{/preview}}
+    {{#show_library}}<input type="hidden" name="library" value="1">{{/show_library}}
+    <label class="mr-2" for="io-question">{{#str}} mvp_question, local_io_example_builder {{/str}}</label>
+    <select class="form-control mr-2" id="io-question" name="question">
+        {{#question_options}}
+        <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+        {{/question_options}}
+    </select>
+    <button class="btn btn-secondary" type="submit">{{#str}} mvp_open, local_io_example_builder {{/str}}</button>
+</form>
+<div class="mb-3">
+    <a class="btn btn-outline-secondary" href="{{back_to_quiz}}">{{#str}} mvp_back_to_quiz, local_io_example_builder {{/str}}</a>
+    {{#teacher}}
+    {{#policy_url}}<a class="btn btn-outline-secondary" href="{{policy_url}}">{{#str}} managepolicies, local_io_example_builder {{/str}}</a>{{/policy_url}}
+    <a class="btn btn-outline-secondary" href="{{preview_url}}">{{#str}} view_as_student, local_io_example_builder {{/str}}</a>
+    {{/teacher}}
+    {{#preview}}<a class="btn btn-outline-secondary" href="{{exit_preview_url}}">{{#str}} mvp_exit_preview, local_io_example_builder {{/str}}</a>{{/preview}}
+    {{#student}}
+    {{#show_library}}<a class="btn btn-outline-primary" href="{{base_url}}">{{#str}} mvp_build, local_io_example_builder {{/str}}</a>{{/show_library}}
+    {{^show_library}}<a class="btn btn-outline-primary" href="{{library_url}}">{{#str}} mvp_library, local_io_example_builder {{/str}}</a>{{/show_library}}
+    {{/student}}
+</div>
+
+{{#teacher}}
+<h2>{{#str}} mvp_teacher_examples, local_io_example_builder {{/str}}</h2>
+{{^has_teacher_examples}}
+<p>{{#str}} mvp_no_examples, local_io_example_builder {{/str}}</p>
+{{/has_teacher_examples}}
+{{#teacher_examples}}
+<details class="border rounded p-3 mb-2">
+    <summary>{{author}} · #{{id}} · {{status_label}}</summary>
+    <dl class="mt-2 mb-0">
+        <dt>{{#str}} mvp_input, local_io_example_builder {{/str}}</dt>
+        <dd>{{#has_empty_input}}{{#str}} mvp_empty_value, local_io_example_builder {{/str}}{{/has_empty_input}}
+            {{^has_empty_input}}<pre>{{input_raw}}</pre>{{/has_empty_input}}</dd>
+        <dt>{{#str}} mvp_prediction, local_io_example_builder {{/str}}</dt>
+        <dd>{{#has_empty_output}}{{#str}} mvp_empty_value, local_io_example_builder {{/str}}{{/has_empty_output}}
+            {{^has_empty_output}}<pre>{{predicted_output}}</pre>{{/has_empty_output}}</dd>
+        <dt>{{#str}} mvp_purpose, local_io_example_builder {{/str}}</dt>
+        <dd class="text-break" style="white-space: pre-wrap">{{purpose}}</dd>
+        <dt>{{#str}} mvp_ai_label, local_io_example_builder {{/str}}</dt>
+        <dd>{{#ai_tool_label}}{{ai_tool_label}}{{/ai_tool_label}}{{^ai_tool_label}}{{#str}} mvp_ai_legacy, local_io_example_builder {{/str}}{{/ai_tool_label}}
+            {{#ai_other}} · {{ai_other}}{{/ai_other}}</dd>
+        {{#has_ai_session}}
+        <dt>{{#str}} mvp_ai_session, local_io_example_builder {{/str}}</dt>
+        <dd class="text-break" style="white-space: pre-wrap">{{ai_session}}</dd>
+        {{/has_ai_session}}
+    </dl>
+</details>
+{{/teacher_examples}}
+{{/teacher}}
+
+{{#student}}
+{{#show_library}}
+<h2>{{#str}} mvp_library, local_io_example_builder {{/str}}</h2>
+{{^has_shared_examples}}<p>{{#str}} mvp_no_examples, local_io_example_builder {{/str}}</p>{{/has_shared_examples}}
+{{#has_shared_examples}}
+<div class="table-responsive">
+<table class="table">
+    <thead><tr>
+        <th scope="col">{{#str}} mvp_input, local_io_example_builder {{/str}}</th>
+        {{#show_shared_output}}<th scope="col">{{#str}} mvp_reference_output, local_io_example_builder {{/str}}</th>{{/show_shared_output}}
+    </tr></thead>
+    <tbody>
+    {{#shared_examples}}
+    <tr>
+        <td>{{#has_empty_input}}{{#str}} mvp_empty_value, local_io_example_builder {{/str}}{{/has_empty_input}}
+            {{^has_empty_input}}<pre class="mb-0">{{input_raw}}</pre>{{/has_empty_input}}</td>
+        {{#show_shared_output}}
+        <td>{{#has_empty_output}}{{#str}} mvp_empty_value, local_io_example_builder {{/str}}{{/has_empty_output}}
+            {{^has_empty_output}}<pre class="mb-0">{{oracle_output}}</pre>{{/has_empty_output}}</td>
+        {{/show_shared_output}}
+    </tr>
+    {{/shared_examples}}
+    </tbody>
+</table>
+</div>
+{{/has_shared_examples}}
+{{/show_library}}
+
+{{^show_library}}
+<h2>{{question_name}}</h2>
+<div class="mb-3">{{{question_text}}}</div>
+{{#form_error}}<div class="alert alert-danger" role="alert">{{form_error}}</div>{{/form_error}}
+{{#feedback}}
+<section id="io-feedback" class="card mb-3">
+    <div class="card-body">
+        <h3 class="h5">{{#str}} mvp_feedback, local_io_example_builder {{/str}}</h3>
+        <p class="alert alert-{{type}}" role="status">{{message}}</p>
+        {{#show_reference}}
+        <p class="mb-1"><strong>{{#str}} mvp_reference_output, local_io_example_builder {{/str}}</strong></p>
+        {{#reference_empty}}<p>{{#str}} mvp_empty_value, local_io_example_builder {{/str}}</p>{{/reference_empty}}
+        {{^reference_empty}}<pre>{{reference_output}}</pre>{{/reference_empty}}
+        {{/show_reference}}
+        {{#can_publish}}
+        <form method="post" action="{{base_url}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="contribute">
+            <input type="hidden" name="run_id" value="{{run_id}}">
+            <button type="submit" class="btn btn-primary">{{#str}} mvp_publish, local_io_example_builder {{/str}}</button>
+        </form>
+        {{/can_publish}}
+    </div>
+</section>
+{{/feedback}}
+<form method="post" action="{{base_url}}" enctype="multipart/form-data" id="io-builder-form">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="run">
+    <fieldset {{#readonly}}disabled{{/readonly}}>
+        <legend>{{#str}} mvp_build, local_io_example_builder {{/str}}</legend>
+        <div class="form-row">
+            <div class="form-group col-md">
+                <label for="io-input">{{#str}} mvp_input, local_io_example_builder {{/str}}</label>
+                <textarea rows="3" class="form-control text-monospace" id="io-input" name="test_input" aria-describedby="io-input-hint">{{form.input_raw}}</textarea>
+                <small id="io-input-hint" class="form-text text-muted">{{input_hint}}</small>
+                <label class="mt-1"><input type="checkbox" name="empty_input" value="1" {{#form.empty_input}}checked{{/form.empty_input}}> {{#str}} mvp_empty_input, local_io_example_builder {{/str}}</label>
+            </div>
+            <div class="form-group col-md">
+                <label for="io-prediction">{{#str}} mvp_prediction, local_io_example_builder {{/str}}</label>
+                <textarea rows="3" class="form-control text-monospace" id="io-prediction" name="predicted_output">{{form.predicted_output}}</textarea>
+                <label class="mt-1"><input type="checkbox" name="empty_output" value="1" {{#form.empty_output}}checked{{/form.empty_output}}> {{#str}} mvp_empty_output, local_io_example_builder {{/str}}</label>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="io-purpose">{{#str}} mvp_purpose, local_io_example_builder {{/str}}</label>
+            <textarea rows="3" class="form-control" id="io-purpose" name="purpose" maxlength="1000" required aria-describedby="io-purpose-hint">{{form.purpose}}</textarea>
+            <small class="form-text text-muted" id="io-purpose-hint">{{#str}} mvp_purpose_hint, local_io_example_builder {{/str}}</small>
+        </div>
+        <div class="form-group">
+            <label for="io-ai">{{#str}} mvp_ai_label, local_io_example_builder {{/str}}</label>
+            <select class="form-control" id="io-ai" name="ai_tool" required>
+                <option value="">{{#str}} mvp_ai_select, local_io_example_builder {{/str}}</option>
+                {{#ai_options}}
+                <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                {{/ai_options}}
+            </select>
+        </div>
+        <div class="form-group" id="io-ai-other-field">
+            <label for="io-ai-other">{{#str}} mvp_ai_other_name, local_io_example_builder {{/str}}</label>
+            <input class="form-control" id="io-ai-other" name="ai_other" value="{{form.ai_other}}" maxlength="120">
+        </div>
+        <div class="form-group" id="io-ai-session-field">
+            <label for="io-ai-session">{{#str}} mvp_ai_session, local_io_example_builder {{/str}}</label>
+            <input type="file" class="form-control-file" id="io-ai-session" name="ai_session_file"
+                   accept=".txt,.md,text/plain,text/markdown" aria-describedby="io-ai-session-hint">
+            <small class="form-text text-muted" id="io-ai-session-hint">{{#str}} mvp_ai_session_hint, local_io_example_builder {{/str}}</small>
+        </div>
+        {{#can_run}}<button type="submit" class="btn btn-primary">{{#str}} mvp_check, local_io_example_builder {{/str}}</button>{{/can_run}}
+    </fieldset>
+</form>
+
+{{#has_history}}
+<h3 class="h5 mt-4">{{#str}} mvp_history, local_io_example_builder {{/str}}</h3>
+<ul class="list-unstyled">
+    {{#history}}
+    <li><a href="{{url}}">#{{id}} · {{date}}</a>{{#status_label}} · {{status_label}}{{/status_label}}</li>
+    {{/history}}
+</ul>
+{{/has_history}}
+{{/show_library}}
+{{/student}}
+{{#previous_url}}<a class="btn btn-outline-secondary" href="{{previous_url}}">{{#str}} previous {{/str}}</a>{{/previous_url}}
+{{#next_url}}<a class="btn btn-outline-secondary" href="{{next_url}}">{{#str}} next {{/str}}</a>{{/next_url}}
+{{/has_question}}
+{{/dashboard}}
+
+{{#js}}
+(() => {
+    const select = document.getElementById('io-ai');
+    if (!select) {
+        return;
+    }
+    const other = document.getElementById('io-ai-other');
+    const session = document.getElementById('io-ai-session');
+    const updateFields = () => {
+        const useAI = select.value !== '' && select.value !== 'none';
+        other.required = select.value === 'other';
+        other.closest('.form-group').hidden = !other.required;
+        session.required = useAI;
+        session.disabled = !useAI;
+        session.closest('.form-group').hidden = !useAI;
+    };
+    select.addEventListener('change', updateFields);
+    updateFields();
+})();
+{{/js}}
