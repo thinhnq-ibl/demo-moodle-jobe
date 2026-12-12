@@ -76,13 +76,13 @@
         <dd>{{#has_empty_output}}{{#str}} mvp_empty_value, local_io_example_builder {{/str}}{{/has_empty_output}}
             {{^has_empty_output}}<pre>{{predicted_output}}</pre>{{/has_empty_output}}</dd>
         <dt>{{#str}} mvp_purpose, local_io_example_builder {{/str}}</dt>
-        <dd class="text-break" style="white-space: pre-wrap">{{purpose}}</dd>
+        <dd class="text-break local-io-example-builder-prewrap">{{purpose}}</dd>
         <dt>{{#str}} mvp_ai_label, local_io_example_builder {{/str}}</dt>
         <dd>{{#ai_tool_label}}{{ai_tool_label}}{{/ai_tool_label}}{{^ai_tool_label}}{{#str}} mvp_ai_legacy, local_io_example_builder {{/str}}{{/ai_tool_label}}
             {{#ai_other}} · {{ai_other}}{{/ai_other}}</dd>
         {{#has_ai_session}}
         <dt>{{#str}} mvp_ai_session, local_io_example_builder {{/str}}</dt>
-        <dd class="text-break" style="white-space: pre-wrap">{{ai_session}}</dd>
+        <dd class="text-break local-io-example-builder-prewrap">{{ai_session}}</dd>
         {{/has_ai_session}}
     </dl>
 </details>
@@ -132,11 +132,12 @@
         {{^reference_empty}}<pre>{{reference_output}}</pre>{{/reference_empty}}
         {{/show_reference}}
         {{#can_publish}}
-        <form method="post" action="{{base_url}}">
+        <form method="post" action="{{base_url}}" id="io-publish-form">
             <input type="hidden" name="sesskey" value="{{sesskey}}">
             <input type="hidden" name="action" value="contribute">
             <input type="hidden" name="run_id" value="{{run_id}}">
-            <button type="submit" class="btn btn-primary">{{#str}} mvp_publish, local_io_example_builder {{/str}}</button>
+            <button type="submit" class="btn btn-primary"
+                    data-submitting-label="{{#str}} mvp_publishing, local_io_example_builder {{/str}}">{{#str}} mvp_publish, local_io_example_builder {{/str}}</button>
         </form>
         {{/can_publish}}
     </div>
@@ -184,7 +185,8 @@
                    accept=".txt,.md,text/plain,text/markdown" aria-describedby="io-ai-session-hint">
             <small class="form-text text-muted" id="io-ai-session-hint">{{#str}} mvp_ai_session_hint, local_io_example_builder {{/str}}</small>
         </div>
-        {{#can_run}}<button type="submit" class="btn btn-primary">{{#str}} mvp_check, local_io_example_builder {{/str}}</button>{{/can_run}}
+        {{#can_run}}<button type="submit" class="btn btn-primary"
+                data-submitting-label="{{#str}} mvp_checking, local_io_example_builder {{/str}}">{{#str}} mvp_check, local_io_example_builder {{/str}}</button>{{/can_run}}
     </fieldset>
 </form>
 
@@ -205,6 +207,55 @@
 
 {{#js}}
 (() => {
+    const lockForm = (form) => {
+        if (!form) {
+            return;
+        }
+        const buttons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
+        buttons.forEach((btn) => {
+            if (!btn.dataset.originalLabel) {
+                btn.dataset.originalLabel = btn.tagName === 'INPUT' ? btn.value : btn.textContent;
+            }
+        });
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.submitting === '1') {
+                event.preventDefault();
+                return;
+            }
+            form.dataset.submitting = '1';
+            buttons.forEach((btn) => {
+                btn.disabled = true;
+                btn.setAttribute('aria-busy', 'true');
+                if (btn.dataset.submittingLabel) {
+                    if (btn.tagName === 'INPUT') {
+                        btn.value = btn.dataset.submittingLabel;
+                    } else {
+                        btn.textContent = btn.dataset.submittingLabel;
+                    }
+                }
+            });
+        });
+        window.addEventListener('pageshow', (event) => {
+            if (!event.persisted) {
+                return;
+            }
+            delete form.dataset.submitting;
+            buttons.forEach((btn) => {
+                btn.disabled = false;
+                btn.removeAttribute('aria-busy');
+                if (btn.dataset.originalLabel) {
+                    if (btn.tagName === 'INPUT') {
+                        btn.value = btn.dataset.originalLabel;
+                    } else {
+                        btn.textContent = btn.dataset.originalLabel;
+                    }
+                }
+            });
+        });
+    };
+    lockForm(document.getElementById('io-builder-form'));
+    lockForm(document.getElementById('io-publish-form'));
+
     const select = document.getElementById('io-ai');
     if (!select) {
         return;

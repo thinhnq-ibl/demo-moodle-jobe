@@ -64,7 +64,6 @@ class hook_callbacks {
             !in_array($PAGE->pagetype, [
                 'mod-quiz-attempt',
                 'mod-quiz-summary',
-                'mod-quiz-view',
                 'mod-quiz-review',
             ], true)
         ) {
@@ -85,11 +84,10 @@ class hook_callbacks {
         }
 
         $links = [];
-        $questions = context_service::questions_for_course((int) $cm->course);
+        $questions = context_service::questions_for_quiz((int) $cm->course, (int) $cm->instance);
         foreach ($questions as $question) {
             if (
-                (int) $question->quizid !== (int) $cm->instance ||
-                    !execution_service::supports_type((string) $question->coderunnertype) ||
+                !execution_service::supports_type((string) $question->coderunnertype) ||
                     ($service->question_policy((int) $cm->instance, (int) $question->questionid)['input_mode'] ?? '') !== 'stdin'
             ) {
                 continue;
@@ -101,19 +99,13 @@ class hook_callbacks {
             $links[] = html_writer::link(
                 $url,
                 get_string('contributetestcaseafterquiz', 'local_io_example_builder') . ': ' . s($question->questionname),
-                ['class' => 'btn btn-primary me-2 mb-2']
+                ['class' => 'btn btn-outline-primary fw-bold text-nowrap']
             );
         }
         if (!$links) {
             return '';
         }
 
-        $content = html_writer::tag(
-            'p',
-            get_string('contributetestcaseafterquizintro', 'local_io_example_builder'),
-            ['class' => 'mb-2']
-        );
-        $content .= implode('', $links);
-        return html_writer::div($content, 'card card-body mt-4 mb-4');
+        return html_writer::div(implode('', $links), 'd-flex flex-wrap justify-content-end gap-2 mt-3 mb-3');
     }
 }

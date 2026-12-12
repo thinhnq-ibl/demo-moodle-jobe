@@ -34,11 +34,7 @@ require_login();
 $courseid = optional_param('course', 0, PARAM_INT);
 $plugin = 'local_io_example_builder';
 $dashboard = '/local/io_example_builder/index.php';
-$ispost = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
-if ($ispost) {
-    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 131072) {
-        throw new moodle_exception('safe_request_too_large', $plugin);
-    }
+if (data_submitted()) {
     require_sesskey();
 }
 
@@ -211,7 +207,18 @@ if ($selected) {
         : '';
     $data['back_to_quiz'] = (new moodle_url('/mod/quiz/view.php', ['id' => $cm->id]))->out(false);
     $data['library_url'] = (new moodle_url($url, ['library' => 1]))->out(false);
-    $data['question_text'] = format_text($selected->questiontext, $selected->questiontextformat, ['context' => $quizcontext]);
+    require_once($CFG->libdir . '/questionlib.php');
+    $questiontext = question_rewrite_question_preview_urls(
+        (string) $selected->questiontext,
+        $questionid,
+        (int) $selected->questioncontextid,
+        'question',
+        'questiontext',
+        $questionid,
+        $quizcontext->id,
+        'local_io_example_builder'
+    );
+    $data['question_text'] = format_text($questiontext, $selected->questiontextformat, ['context' => $quizcontext]);
 
     $limit = 20;
     if ($teacherview && ($caninspect || $canmanage)) {
@@ -281,7 +288,7 @@ if ($selected) {
             }
         }
 
-        if ($ispost && data_submitted()) {
+        if (data_submitted()) {
             $action = required_param('action', PARAM_ALPHAEXT);
             try {
                 if ($action === 'run' && $canrun) {

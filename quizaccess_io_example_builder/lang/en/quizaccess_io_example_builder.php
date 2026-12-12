@@ -30,6 +30,4 @@ $string['gotodashboard'] = 'Open I/O Example Builder';
 $string['pluginname'] = 'I/O Example Builder quiz integration';
 $string['practice_quiz_required'] = 'I/O Example Builder requires an ungraded practice quiz (maximum grade 0), no time limit, and no separate groups.';
 $string['privacy:metadata'] = 'The I/O Example Builder quiz integration plugin does not store any personal data. It only controls Quiz access configuration.';
-$string['testcasebanner'] = 'I/O Example Builder is enabled';
-$string['testcasebanner_desc'] = 'Create an input, predict the output, and explain the rule or constraint your example tests.';
 $string['testcaseexchangehdr'] = 'I/O Example Builder';

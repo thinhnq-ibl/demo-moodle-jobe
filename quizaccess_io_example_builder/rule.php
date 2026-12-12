@@ -161,6 +161,10 @@ class quizaccess_io_example_builder extends access_rule_base {
 
         $quizid = (int) $quiz->id;
         try {
+            if (class_exists('\local_io_example_builder\testcase_service')) {
+                \local_io_example_builder\testcase_service::delete_quiz_data($quizid);
+                return;
+            }
             if ($DB->get_manager()->table_exists('local_io_example_builder_quiz_settings')) {
                 $DB->delete_records('local_io_example_builder_quiz_settings', ['quiz_id' => $quizid]);
             }
@@ -170,7 +174,7 @@ class quizaccess_io_example_builder extends access_rule_base {
     }
 
     /**
-     * Display informative banner and action button on Quiz view page when rule is enabled.
+     * Display the action button on Quiz view page when rule is enabled.
      *
      * @return string
      */
@@ -179,32 +183,15 @@ class quizaccess_io_example_builder extends access_rule_base {
             return '';
         }
 
-        $quizid = $this->quiz->id;
-        $courseid = $this->quiz->course;
-
         $dashboardurl = new \moodle_url('/local/io_example_builder/index.php', [
-            'course' => $courseid,
-            'quiz' => $quizid,
+            'course' => $this->quiz->course,
+            'quiz' => $this->quiz->id,
         ]);
 
-        $btn = \html_writer::link(
+        return \html_writer::link(
             $dashboardurl,
             get_string('gotodashboard', 'quizaccess_io_example_builder'),
             ['class' => 'btn btn-outline-primary fw-bold text-nowrap']
-        );
-
-        $headertext = get_string('testcasebanner', 'quizaccess_io_example_builder');
-        $desctext = get_string('testcasebanner_desc', 'quizaccess_io_example_builder');
-
-        return \html_writer::div(
-            '<div class="d-flex align-items-center justify-content-between flex-wrap">' .
-                '<div class="me-3 mb-2 mb-md-0">' .
-                    '<div class="fw-bold text-dark mb-1">' . $headertext . '</div>' .
-                    '<div class="text-muted small">' . $desctext . '</div>' .
-                '</div>' .
-                '<div class="mt-1 mt-md-0">' . $btn . '</div>' .
-            '</div>',
-            'card bg-light border p-3 my-4'
         );
     }
 }

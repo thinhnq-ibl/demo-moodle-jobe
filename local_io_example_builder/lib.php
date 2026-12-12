@@ -97,15 +97,13 @@ function local_io_example_builder_extend_settings_navigation(settings_navigation
     $url = new moodle_url('/local/io_example_builder/index.php', ['course' => $cm->course, 'quiz' => $cm->instance]);
     $label = get_string('nav_testcase_bank', 'local_io_example_builder');
     if (has_capability('local/io_example_builder:manage', $context)) {
-        $questions = \local_io_example_builder\context_service::questions_for_course($cm->course);
-        foreach ($questions as $question) {
-            if ((int) $question->quizid === (int) $cm->instance) {
-                $url = new moodle_url('/local/io_example_builder/policy.php', [
-                    'course' => $cm->course,
-                    'question' => $question->quizid . ':' . $question->questionid,
-                ]);
-                break;
-            }
+        $questions = \local_io_example_builder\context_service::questions_for_quiz((int) $cm->course, (int) $cm->instance);
+        if ($questions) {
+            $first = reset($questions);
+            $url = new moodle_url('/local/io_example_builder/policy.php', [
+                'course' => $cm->course,
+                'question' => $first->quizid . ':' . $first->questionid,
+            ]);
         }
         $label = get_string('configuretestcasecontributions', 'local_io_example_builder');
     }
@@ -118,4 +116,75 @@ function local_io_example_builder_extend_settings_navigation(settings_navigation
         'io_example_builder_quiz',
         new pix_icon('i/report', '')
     );
+}
+
+/**
+ * Serve question statement files rewritten via question_rewrite_question_preview_urls().
+ *
+ * @param context $previewcontext Quiz module context where the question is rendered.
+ * @param int $questionid Question ID.
+ * @param context $filecontext Context owning the question files.
+ * @param string $filecomponent Component owning the question files.
+ * @param string $filearea File area name.
+ * @param array $args Remaining path segments.
+ * @param bool $forcedownload Whether to force download.
+ * @param array $options Additional file serving options.
+ */
+function local_io_example_builder_question_preview_pluginfile(
+    $previewcontext,
+    $questionid,
+    $filecontext,
+    $filecomponent,
+    $filearea,
+    $args,
+    $forcedownload,
+    $options = []
+) {
+    global $USER;
+
+    if ($filecomponent !== 'question' || $filearea !== 'questiontext') {
+        send_file_not_found();
+    }
+    if ($previewcontext->contextlevel !== CONTEXT_MODULE) {
+        send_file_not_found();
+    }
+
+    [$context, $course, $cm] = get_context_info_array($previewcontext->id);
+    if (!$cm || $cm->modname !== 'quiz') {
+        send_file_not_found();
+    }
+    require_login($course, false, $cm);
+    require_capability('local/io_example_builder:view', $context);
+
+    $qid = (int) $questionid;
+    try {
+        $question = \local_io_example_builder\context_service::validate((int) $course->id, (int) $cm->instance, $qid);
+    } catch (\moodle_exception $e) {
+        send_file_not_found();
+    }
+    if ((int) $filecontext->id !== (int) $question->questioncontextid || (int) ($args[0] ?? 0) !== $qid) {
+        send_file_not_found();
+    }
+
+    $canmanage = has_capability('local/io_example_builder:manage', $context);
+    $canreview = has_capability('local/io_example_builder:review', $context);
+    if (!$canmanage && !$canreview) {
+        $service = new \local_io_example_builder\testcase_service();
+        $enabled = !empty($service->quiz_settings((int) $cm->instance)['enabled']);
+        $studentok = (bool) \local_io_example_builder\practice_access::student_quiz($cm, (int) $USER->id);
+        $stdinok = ($service->question_policy((int) $cm->instance, $qid)['input_mode'] ?? '') === 'stdin';
+        if (!$enabled || !$studentok || !$stdinok) {
+            send_file_not_found();
+        }
+    }
+
+    $fs = get_file_storage();
+    $relativepath = implode('/', $args);
+    $fullpath = "/{$filecontext->id}/{$filecomponent}/{$filearea}/{$relativepath}";
+    $file = $fs->get_file_by_hash(sha1($fullpath));
+    if (!$file || $file->is_directory()) {
+        send_file_not_found();
+    }
+
+    send_stored_file($file, 0, 0, $forcedownload, $options);
 }

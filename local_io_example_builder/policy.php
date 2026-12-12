@@ -126,6 +126,7 @@ if ($selected) {
     foreach (['trim', 'raw', 'json'] as $mode) {
         $data['normalization_modes'][] = [
             'value' => $mode,
+            'label' => get_string('mvp_norm_' . $mode, $plugin),
             'selected' => $questionpolicy['normalization_mode'] === $mode,
         ];
     }

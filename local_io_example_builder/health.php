@@ -26,13 +26,10 @@ use local_io_example_builder\execution_service;
 use local_io_example_builder\testcase_service;
 
 require_once(__DIR__ . '/../../config.php');
-
-require_login();
-require_capability('moodle/site:config', context_system::instance());
+require_once($CFG->libdir . '/adminlib.php');
 
 $plugin = 'local_io_example_builder';
-$PAGE->set_url(new moodle_url('/local/io_example_builder/health.php'));
-$PAGE->set_context(context_system::instance());
+admin_externalpage_setup('local_io_example_builder_health');
 $PAGE->set_title(get_string('healthcheck', $plugin));
 $PAGE->set_heading(get_string('healthcheck', $plugin));
 

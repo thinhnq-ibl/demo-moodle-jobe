@@ -1,6 +1,6 @@
 # Chạy thử I/O Example Builder (Moodle 5.3 LTS)
 
-Môi trường demo này chạy **Moodle 5.3 LTS** (`PHP 8.4`, `MariaDB 11.4`), CodeRunner `v5.10.6` và hai thành phần I/O Example Builder: `local_io_example_builder` `2.5.0-beta` và `quizaccess_io_example_builder` `2.4.0-beta`.
+Môi trường demo này chạy **Moodle 5.3 LTS** (`PHP 8.4`, `MariaDB 11.4`), CodeRunner `v5.10.6` và hai thành phần I/O Example Builder (`1.0.0`): `local_io_example_builder` và `quizaccess_io_example_builder`.
 
 ## Khởi động
 

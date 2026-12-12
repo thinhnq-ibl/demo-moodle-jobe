@@ -1,8 +1,10 @@
 # Changelog
 
-## 2.4.0-beta — 2026-12-12
+## 1.0.0 — 2026-12-12
 
-- Targeted **Moodle 5.3 LTS** (`503`) and aligned dependency to `local_io_example_builder` `2.5.0-beta` (`2026121205`).
-- Added `validate_settings_form_fields()` to reject enabling the rule on graded, timed, or separate-groups quizzes with a clear form validation error.
-- Added `local/io_example_builder:view` capability check in `description()` and migrated banner markup to Bootstrap 5 (`me-3`, `fw-bold`).
-- Added standard `db/upgrade.php`, aligned `privacy:metadata` language strings, and added PHPUnit tests in `tests/rule_test.php`.
+Initial public beta release targeting Moodle 5.3 LTS (`503`) with dependency on `local_io_example_builder` `1.0.0` (`2026121206`):
+
+- Added Quiz settings toggle (`Enable I/O Example Builder`) with `validate_settings_form_fields()` restricting activation to ungraded, untimed practice quizzes without separate groups.
+- Added flush-left action button in `description()` gated by `local/io_example_builder:view`.
+- Added Moodle 2 backup and restore subplugin classes (`backup/moodle2/`) preserving quiz settings and per-question policies across quiz duplication and course restore.
+- Delegated `delete_settings()` cleanup to `local_io_example_builder` and added PHPUnit coverage in `tests/rule_test.php`.

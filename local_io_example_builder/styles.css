@@ -1,0 +1,7 @@
+/*
+ * Custom styling for I/O Example Builder.
+ */
+
+.local-io-example-builder-prewrap {
+    white-space: pre-wrap;
+}

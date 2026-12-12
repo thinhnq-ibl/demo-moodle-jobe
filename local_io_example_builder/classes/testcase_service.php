@@ -41,14 +41,17 @@ final class testcase_service {
     private db_gateway $db;
     /** @var ?callable Optional runner callback for testing. */
     private $runner;
+    /** @var ?callable Optional reference resolver callback for testing. */
+    private $resolver;
 
     /**
      * Create the workflow service.
      *
      * @param mixed $db Optional db_gateway, moodle_database or null.
      * @param ?callable $runner Optional execution callback replacing execution_service::run_reference().
+     * @param ?callable $resolver Optional reference resolver callback replacing execution_service::resolve_context().
      */
-    public function __construct($db = null, ?callable $runner = null) {
+    public function __construct($db = null, ?callable $runner = null, ?callable $resolver = null) {
         if ($db instanceof db_gateway) {
             $this->db = $db;
         } else if ($db instanceof \moodle_database) {
@@ -57,6 +60,7 @@ final class testcase_service {
             $this->db = new db_gateway();
         }
         $this->runner = $runner;
+        $this->resolver = $resolver;
     }
 
     /**
@@ -209,12 +213,31 @@ final class testcase_service {
         $rawinputhash = hash('sha256', $input);
         $qid = (int) $questioncontext->questionid;
 
-        $execcontext = execution_service::resolve_context($qid, $policy);
+        $execcontext = $this->resolve_reference($qid, $policy);
         $oracleversionhash = (string) $execcontext['oracle_version_hash'];
 
         $lock = admission::for_user($userid);
         try {
             $this->enforce_rate_limit($userid, (int) $quiz->id, min(10, (int) $settings['max_runs_per_minute']));
+            if ($this->has_published_fingerprint($courseid, (int) $quiz->id, $qid, $fingerprint)) {
+                throw new \moodle_exception('mvp_already_in_library', 'local_io_example_builder');
+            }
+            $existingid = $this->find_identical_user_run(
+                $courseid,
+                (int) $quiz->id,
+                $qid,
+                $userid,
+                $rawinputhash,
+                $oracleversionhash,
+                $predicted,
+                $purpose,
+                $aitool,
+                $aiother,
+                $aisession
+            );
+            if ($existingid !== null) {
+                return $existingid;
+            }
             $db = $this->db->get_db();
             $recent = $db->get_records_select(
                 'local_io_example_builder_runs',
@@ -347,6 +370,14 @@ final class testcase_service {
         if (empty($this->quiz_settings($quizid)['enabled'])) {
             throw new \moodle_exception('featuredisabled', 'local_io_example_builder');
         }
+        $previous = $this->db->get_db()->get_record(
+            'local_io_example_builder_contributions',
+            ['run_id' => (int) $run['id']],
+            'id, status'
+        );
+        if ($previous) {
+            return (string) $previous->status;
+        }
         if (empty($run['ai_tool']) || trim((string) $run['purpose']) === '') {
             throw new \moodle_exception('mvp_checkagain', 'local_io_example_builder');
         }
@@ -355,7 +386,7 @@ final class testcase_service {
         }
 
         $policy = $this->question_policy($quizid, $questionid);
-        $reference = execution_service::resolve_context($questionid, $policy);
+        $reference = $this->resolve_reference($questionid, $policy);
         if ($reference['oracle_version_hash'] !== $run['oracle_version_hash']) {
             throw new \moodle_exception('mvp_checkagain', 'local_io_example_builder');
         }
@@ -541,6 +572,100 @@ final class testcase_service {
     }
 
     /**
+     * Resolve reference program context via optional test hook or execution service.
+     *
+     * @param int $questionid CodeRunner question ID.
+     * @param array $policy Question execution policy.
+     * @return array Reference program and runner context.
+     */
+    private function resolve_reference(int $questionid, array $policy): array {
+        return $this->resolver !== null
+            ? ($this->resolver)($questionid, $policy)
+            : execution_service::resolve_context($questionid, $policy);
+    }
+
+    /**
+     * Return whether an approved example with the normalized fingerprint already exists in the shared library.
+     *
+     * @param int $courseid Course ID.
+     * @param int $quizid Quiz ID.
+     * @param int $questionid CodeRunner question ID.
+     * @param string $fingerprint Normalized input SHA-256 fingerprint.
+     * @return bool
+     */
+    private function has_published_fingerprint(int $courseid, int $quizid, int $questionid, string $fingerprint): bool {
+        $sql = 'SELECT 1
+                  FROM {local_io_example_builder_contributions} c
+                  JOIN {local_io_example_builder_runs} r ON r.id = c.run_id
+                 WHERE c.course_id = ? AND c.quiz_id = ? AND c.question_id = ?
+                   AND c.input_fingerprint = ? AND c.status = ? AND r.execution_version = ?';
+        return $this->db->get_db()->record_exists_sql(
+            $sql,
+            [$courseid, $quizid, $questionid, $fingerprint, 'approved', execution_service::EXECUTION_VERSION]
+        );
+    }
+
+    /**
+     * Find an identical recent successful run owned by the same user to avoid duplicate runs on re-submit.
+     *
+     * @param int $courseid Course ID.
+     * @param int $quizid Quiz ID.
+     * @param int $questionid CodeRunner question ID.
+     * @param int $userid Owner user ID.
+     * @param string $rawinputhash Raw input SHA-256 hash.
+     * @param string $oracleversionhash Reference solution context hash.
+     * @param string $predicted Student predicted output.
+     * @param string $purpose Test purpose.
+     * @param string $aitool Declared AI tool.
+     * @param string $aiother Custom AI tool name.
+     * @param string $aisession AI conversation transcript.
+     * @return ?int Existing run ID if identical, otherwise null.
+     */
+    private function find_identical_user_run(
+        int $courseid,
+        int $quizid,
+        int $questionid,
+        int $userid,
+        string $rawinputhash,
+        string $oracleversionhash,
+        string $predicted,
+        string $purpose,
+        string $aitool,
+        string $aiother,
+        string $aisession
+    ): ?int {
+        $records = $this->db->get_db()->get_records_select(
+            'local_io_example_builder_runs',
+            'course_id = ? AND quiz_id = ? AND question_id = ? AND user_id = ? AND input_raw_hash = ?
+                AND oracle_version_hash = ? AND execution_version = ? AND oracle_outcome = ?',
+            [
+                $courseid,
+                $quizid,
+                $questionid,
+                $userid,
+                $rawinputhash,
+                $oracleversionhash,
+                execution_service::EXECUTION_VERSION,
+                'success',
+            ],
+            'id DESC',
+            'id, predicted_output, purpose, ai_tool, ai_other, ai_session',
+            0,
+            1
+        );
+        if (!$records) {
+            return null;
+        }
+        $own = reset($records);
+        $same = (string) $own->predicted_output === $predicted
+            && (string) $own->purpose === $purpose
+            && (string) $own->ai_tool === $aitool
+            && (string) $own->ai_other === $aiother
+            && (string) $own->ai_session === $aisession;
+        return $same ? (int) $own->id : null;
+    }
+
+    /**
      * Load a private run owned by a user.
      *
      * @param int $runid Check ID.
@@ -583,6 +708,103 @@ final class testcase_service {
         $daily = array_replace($recent, ['since' => $now - DAYSECS]);
         if ($db->count_records_select('local_io_example_builder_runs', $conditions, $daily) >= 200) {
             throw new \moodle_exception('safe_daily_limit', 'local_io_example_builder');
+        }
+    }
+
+    /**
+     * Delete all plugin data belonging to a deleted quiz.
+     *
+     * @param int $quizid Quiz ID.
+     */
+    public static function delete_quiz_data(int $quizid): void {
+        global $DB;
+
+        if ($quizid <= 0) {
+            return;
+        }
+        $manager = $DB->get_manager();
+        $tables = [
+            'local_io_example_builder_canonical',
+            'local_io_example_builder_contributions',
+            'local_io_example_builder_runs',
+            'local_io_example_builder_policies',
+            'local_io_example_builder_quiz_settings',
+        ];
+        $tx = $DB->start_delegated_transaction();
+        try {
+            foreach ($tables as $table) {
+                if ($manager->table_exists($table)) {
+                    $DB->delete_records($table, ['quiz_id' => $quizid]);
+                }
+            }
+            $tx->allow_commit();
+        } catch (\Throwable $e) {
+            $tx->rollback($e);
+            throw $e;
+        }
+    }
+
+    /**
+     * Delete all plugin data belonging to a deleted course.
+     *
+     * @param int $courseid Course ID.
+     */
+    public static function delete_course_data(int $courseid): void {
+        global $DB;
+
+        if ($courseid <= 0) {
+            return;
+        }
+        $manager = $DB->get_manager();
+        $tx = $DB->start_delegated_transaction();
+        try {
+            $quizids = array_map('intval', $DB->get_fieldset_select('quiz', 'id', 'course = ?', [$courseid]));
+            if ($manager->table_exists('local_io_example_builder_runs')) {
+                $quizids = array_merge(
+                    $quizids,
+                    array_map('intval', $DB->get_fieldset_select(
+                        'local_io_example_builder_runs',
+                        'DISTINCT quiz_id',
+                        'course_id = ?',
+                        [$courseid]
+                    ))
+                );
+            }
+            if ($manager->table_exists('local_io_example_builder_contributions')) {
+                $quizids = array_merge(
+                    $quizids,
+                    array_map('intval', $DB->get_fieldset_select(
+                        'local_io_example_builder_contributions',
+                        'DISTINCT quiz_id',
+                        'course_id = ?',
+                        [$courseid]
+                    ))
+                );
+            }
+            $quizids = array_values(array_unique(array_filter($quizids)));
+
+            if ($quizids) {
+                if ($manager->table_exists('local_io_example_builder_policies')) {
+                    $DB->delete_records_list('local_io_example_builder_policies', 'quiz_id', $quizids);
+                }
+                if ($manager->table_exists('local_io_example_builder_quiz_settings')) {
+                    $DB->delete_records_list('local_io_example_builder_quiz_settings', 'quiz_id', $quizids);
+                }
+            }
+            $runtables = [
+                'local_io_example_builder_canonical',
+                'local_io_example_builder_contributions',
+                'local_io_example_builder_runs',
+            ];
+            foreach ($runtables as $table) {
+                if ($manager->table_exists($table)) {
+                    $DB->delete_records($table, ['course_id' => $courseid]);
+                }
+            }
+            $tx->allow_commit();
+        } catch (\Throwable $e) {
+            $tx->rollback($e);
+            throw $e;
         }
     }
 }
