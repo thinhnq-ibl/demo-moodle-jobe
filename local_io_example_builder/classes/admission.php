@@ -30,6 +30,21 @@ namespace local_io_example_builder;
 final class admission {
     /** @var int Maximum lifetime of an admission lock in seconds. */
     private const LOCK_LIFETIME = 60;
+    /** @var ?\core\lock\lock_factory Cached lock factory for this request. */
+    private static ?\core\lock\lock_factory $factory = null;
+
+    /**
+     * Return a shared lock factory so same-process slot checks see held locks.
+     *
+     * @return \core\lock\lock_factory
+     */
+    private static function factory(): \core\lock\lock_factory {
+        $expected = ltrim(\core\lock\lock_config::get_lock_factory_class(), '\\');
+        if (self::$factory === null || get_class(self::$factory) !== $expected) {
+            self::$factory = \core\lock\lock_config::get_lock_factory('local_io_example_builder');
+        }
+        return self::$factory;
+    }
 
     /**
      * Serialize admission by user across all quizzes.
@@ -49,7 +64,7 @@ final class admission {
      * @return \core\lock\lock The acquired slot lock.
      */
     public static function take_slot(string $scope, int $capacity): \core\lock\lock {
-        $factory = \core\lock\lock_config::get_lock_factory('local_io_example_builder');
+        $factory = self::factory();
         for ($slot = 0; $slot < $capacity; $slot++) {
             $lock = $factory->get_lock($scope . ':' . $slot, 0, self::LOCK_LIFETIME);
             if ($lock) {

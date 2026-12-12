@@ -52,7 +52,7 @@ final class execution_service {
     /** @var array Resource limits sent with each Jobe request. */
     private const LIMITS = [
         'cputime' => 2,
-        'memorylimit' => 256,
+        'memorylimit' => 512,
         'numprocs' => 4,
         'disklimit' => 1,
         'streamsize' => 0.032,
@@ -79,7 +79,7 @@ final class execution_service {
         $parts = parse_url($origin);
         if (
             $parts === false || empty($parts['host']) ||
-                (isset($parts['port']) && $parts['port'] < 1)
+                (isset($parts['port']) && ($parts['port'] < 1 || $parts['port'] > 65535))
         ) {
             return '';
         }
@@ -188,13 +188,27 @@ final class execution_service {
         $request = self::build_request($reference, $input);
         $oversize = false;
         $response = self::request($reference['origin'], 'runs', $request, $oversize);
+        return self::interpret_response($response, $oversize);
+    }
+
+    /**
+     * Interpret a raw Jobe REST response into bounded plugin outcomes.
+     *
+     * @param array|null $response Decoded Jobe response, or null on transport failure.
+     * @param bool $oversize Whether the HTTP response exceeded the byte limit.
+     * @return array Outcome and bounded standard output.
+     */
+    public static function interpret_response(?array $response, bool $oversize = false): array {
         if ($oversize) {
             return ['output' => '', 'outcome' => 'output_limit'];
         }
-        if (
-            $response === null || !isset($response['outcome']) ||
-                in_array($response['outcome'], [self::JOBE_INTERNAL_ERROR, self::JOBE_BUSY], true)
-        ) {
+        if ($response === null || !isset($response['outcome'])) {
+            return ['output' => '', 'outcome' => 'infrastructure_error'];
+        }
+        if ($response['outcome'] === self::JOBE_BUSY) {
+            return ['output' => '', 'outcome' => 'runner_busy'];
+        }
+        if ($response['outcome'] === self::JOBE_INTERNAL_ERROR) {
             return ['output' => '', 'outcome' => 'infrastructure_error'];
         }
         if (

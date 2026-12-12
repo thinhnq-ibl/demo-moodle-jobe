@@ -24,11 +24,12 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->component = 'quizaccess_io_example_builder';
-$plugin->version   = 2026121204;
-$plugin->requires  = 2023100900; // Moodle 4.3+.
-$plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '2.3.3-mvp-beta';
+$plugin->component    = 'quizaccess_io_example_builder';
+$plugin->version      = 2026121205;
+$plugin->requires     = 2026100500; // Moodle 5.3 LTS.
+$plugin->supported    = [503, 503];
+$plugin->maturity     = MATURITY_BETA;
+$plugin->release      = '2.4.0-beta';
 $plugin->dependencies = [
-    'local_io_example_builder' => 2026121203,
+    'local_io_example_builder' => 2026121205,
 ];

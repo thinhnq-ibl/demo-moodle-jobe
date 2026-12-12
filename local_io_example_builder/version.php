@@ -24,11 +24,12 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->component = 'local_io_example_builder';
-$plugin->version   = 2026121204;
-$plugin->requires  = 2023100900; // Moodle 4.3+.
-$plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '2.4.4-mvp-beta';
+$plugin->component    = 'local_io_example_builder';
+$plugin->version      = 2026121205;
+$plugin->requires     = 2026100500; // Moodle 5.3 LTS.
+$plugin->supported    = [503, 503];
+$plugin->maturity     = MATURITY_BETA;
+$plugin->release      = '2.5.0-beta';
 $plugin->dependencies = [
-    'qtype_coderunner' => 2023050100,
+    'qtype_coderunner' => 2026092600,
 ];

@@ -28,15 +28,27 @@ namespace local_io_example_builder;
  * Application service for private example checks and shared submissions.
  */
 final class testcase_service {
+    /** @var int Number of consecutive infrastructure failures before temporarily pausing dispatch. */
+    public const FAILURE_THRESHOLD = 3;
+    /** @var int Duration in seconds to pause dispatch after consecutive failures. */
+    public const PAUSE_SECONDS = 15;
+    /** @var string Cache key for circuit breaker failure counter. */
+    private const CACHE_KEY_FAILURES = 'failures';
+    /** @var string Cache key for circuit breaker pause deadline. */
+    private const CACHE_KEY_PAUSED_UNTIL = 'pauseduntil';
+
     /** @var db_gateway Database access gateway. */
     private db_gateway $db;
+    /** @var ?callable Optional runner callback for testing. */
+    private $runner;
 
     /**
      * Create the workflow service.
      *
      * @param mixed $db Optional db_gateway, moodle_database or null.
+     * @param ?callable $runner Optional execution callback replacing execution_service::run_reference().
      */
-    public function __construct($db = null) {
+    public function __construct($db = null, ?callable $runner = null) {
         if ($db instanceof db_gateway) {
             $this->db = $db;
         } else if ($db instanceof \moodle_database) {
@@ -44,6 +56,50 @@ final class testcase_service {
         } else {
             $this->db = new db_gateway();
         }
+        $this->runner = $runner;
+    }
+
+    /**
+     * Return whether uncached runner dispatch is currently paused due to consecutive failures.
+     *
+     * @param ?int $now Optional Unix timestamp for deterministic testing.
+     * @return bool
+     */
+    public static function is_runner_paused(?int $now = null): bool {
+        $cache = \cache::make('local_io_example_builder', 'runnerstate');
+        $pauseduntil = (int) ($cache->get(self::CACHE_KEY_PAUSED_UNTIL) ?: 0);
+        return $pauseduntil > ($now ?? time());
+    }
+
+    /**
+     * Update the circuit breaker state from a runner execution outcome.
+     *
+     * @param string $outcome Execution outcome string.
+     * @param ?int $now Optional Unix timestamp for deterministic testing.
+     */
+    public static function record_runner_result(string $outcome, ?int $now = null): void {
+        $cache = \cache::make('local_io_example_builder', 'runnerstate');
+        if ($outcome === 'infrastructure_error') {
+            $failures = (int) ($cache->get(self::CACHE_KEY_FAILURES) ?: 0) + 1;
+            $cache->set(self::CACHE_KEY_FAILURES, $failures);
+            if ($failures >= self::FAILURE_THRESHOLD) {
+                $cache->set(self::CACHE_KEY_PAUSED_UNTIL, ($now ?? time()) + self::PAUSE_SECONDS);
+            }
+            return;
+        }
+        if (in_array($outcome, ['success', 'runtime_error', 'output_limit'], true)) {
+            $cache->set(self::CACHE_KEY_FAILURES, 0);
+            $cache->set(self::CACHE_KEY_PAUSED_UNTIL, 0);
+        }
+    }
+
+    /**
+     * Clear the circuit breaker state.
+     */
+    public static function reset_runner_state(): void {
+        $cache = \cache::make('local_io_example_builder', 'runnerstate');
+        $cache->delete(self::CACHE_KEY_FAILURES);
+        $cache->delete(self::CACHE_KEY_PAUSED_UNTIL);
     }
 
     /**
@@ -55,10 +111,12 @@ final class testcase_service {
     public function quiz_settings(int $quizid): array {
         $row = $this->db->fetch_row('SELECT * FROM {local_io_example_builder_quiz_settings} WHERE quiz_id = ?', [$quizid]);
         return $row ?: [
-            'quiz_id' => $quizid, 'enabled' => 0, 'review_mode' => 'auto',
-            'reward_policy' => 'disabled', 'show_oracle_output' => 1,
+            'quiz_id' => $quizid,
+            'enabled' => 0,
+            'show_oracle_output' => 1,
             'show_shared_output' => 0,
-            'leaderboard_enabled' => 0, 'max_runs_per_minute' => 10, 'max_input_bytes' => 8192,
+            'max_runs_per_minute' => 10,
+            'max_input_bytes' => 8192,
         ];
     }
 
@@ -74,18 +132,16 @@ final class testcase_service {
             'SELECT * FROM {local_io_example_builder_policies} WHERE quiz_id = ? AND question_id = ?',
             [$quizid, $questionid]
         );
-        $defaults = [
+        return $row ?: [
             'question_id' => $questionid,
             'quiz_id' => $quizid,
             'input_mode' => 'disabled',
             'normalization_mode' => 'trim',
-            'categories' => "edge_case\nrandom\nperformance\nsyntax",
         ];
-        return $row ?: $defaults;
     }
 
     /**
-     * Execute and store a private testcase run.
+     * Execute and store a private example check.
      *
      * @param int $courseid Course ID.
      * @param \stdClass $quiz Quiz record.
@@ -185,7 +241,6 @@ final class testcase_service {
                 'input_raw_hash' => $rawinputhash,
                 'predicted_output' => $predicted,
                 'oracle_output' => $cached?->oracle_output,
-                'student_outcome' => 'not_run',
                 'oracle_outcome' => $cached ? 'success' : 'pending',
                 'purpose' => $purpose,
                 'ai_tool' => $aitool,
@@ -214,11 +269,7 @@ final class testcase_service {
      * @return int ID of the saved check.
      */
     private function execute_admitted_run(array $record, array $reference): int {
-        $db = $this->db->get_db();
-        $suspendeduntil = (int) $db->get_field('config_plugins', 'value', [
-            'plugin' => 'local_io_example_builder', 'name' => 'runnerpauseduntil',
-        ]);
-        if ($suspendeduntil > time()) {
+        if (self::is_runner_paused()) {
             throw new \moodle_exception('safe_runner_busy', 'local_io_example_builder');
         }
 
@@ -229,15 +280,31 @@ final class testcase_service {
             $sitelock = admission::take_slot('runner', $sitecapacity);
             try {
                 $runid = $this->db->insert('local_io_example_builder_runs', $record);
-                $result = execution_service::run_reference($reference, $record['input_raw']);
+                try {
+                    $result = $this->runner !== null
+                        ? ($this->runner)($reference, $record['input_raw'])
+                        : execution_service::run_reference($reference, $record['input_raw']);
+                } catch (\Throwable $e) {
+                    $this->db->update('local_io_example_builder_runs', [
+                        'id' => $runid,
+                        'oracle_output' => '',
+                        'oracle_outcome' => 'infrastructure_error',
+                    ]);
+                    self::record_runner_result('infrastructure_error');
+                    throw $e;
+                }
+
+                if ($result['outcome'] === 'runner_busy') {
+                    $this->db->delete('local_io_example_builder_runs', ['id' => $runid]);
+                    throw new \moodle_exception('safe_runner_busy', 'local_io_example_builder');
+                }
+
                 $this->db->update('local_io_example_builder_runs', [
                     'id' => $runid,
                     'oracle_output' => $result['output'],
                     'oracle_outcome' => $result['outcome'],
                 ]);
-                if ($result['outcome'] === 'infrastructure_error') {
-                    set_config('runnerpauseduntil', time() + 15, 'local_io_example_builder');
-                }
+                self::record_runner_result($result['outcome']);
                 return $runid;
             } finally {
                 $sitelock->release();
@@ -418,7 +485,6 @@ final class testcase_service {
             $this->db->update('local_io_example_builder_quiz_settings', [
                 'id' => (int) $existing['id'],
                 'quiz_id' => $quizid,
-                'is_enabled' => $enabled,
                 'enabled' => $enabled,
                 'show_oracle_output' => $showoracle,
                 'show_shared_output' => $showsharedoutput,
@@ -430,13 +496,9 @@ final class testcase_service {
         } else {
             $this->db->insert('local_io_example_builder_quiz_settings', [
                 'quiz_id' => $quizid,
-                'is_enabled' => $enabled,
                 'enabled' => $enabled,
-                'review_mode' => 'auto',
-                'reward_policy' => 'disabled',
                 'show_oracle_output' => $showoracle,
                 'show_shared_output' => $showsharedoutput,
-                'leaderboard_enabled' => 0,
                 'max_runs_per_minute' => $maxruns,
                 'max_input_bytes' => $maxbytes,
                 'updated_by' => $userid,

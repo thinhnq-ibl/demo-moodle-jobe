@@ -24,12 +24,12 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['disabled_notice'] = 'I/O Example Builder đang tắt cho bài Quiz này.';
 $string['enabletestcaseexchange'] = 'Bật I/O Example Builder';
 $string['enabletestcaseexchange_help'] = 'Dùng Quiz luyện tập có điểm tối đa bằng 0, không giới hạn thời gian và không dùng nhóm riêng biệt. Cấu hình câu hỏi trong I/O Example Builder.';
 $string['gotodashboard'] = 'Mở I/O Example Builder';
 $string['pluginname'] = 'Tích hợp I/O Example Builder vào Quiz';
-$string['privacy:metadata'] = 'Plugin quy tắc truy cập Testcase Exchange không lưu trữ dữ liệu cá nhân. Nó chỉ kiểm soát cấu hình bật/tắt cho bài thi Quiz.';
+$string['practice_quiz_required'] = 'I/O Example Builder chỉ hỗ trợ Quiz luyện tập có điểm tối đa bằng 0, không giới hạn thời gian và không dùng nhóm riêng biệt.';
+$string['privacy:metadata'] = 'Plugin tích hợp I/O Example Builder cho Quiz không lưu trữ dữ liệu cá nhân. Nó chỉ kiểm soát cấu hình bật/tắt cho bài thi Quiz.';
 $string['testcasebanner'] = 'Bài Quiz đã bật I/O Example Builder';
 $string['testcasebanner_desc'] = 'Tạo input, dự đoán output và giải thích quy tắc hoặc ràng buộc mà ví dụ của bạn kiểm tra.';
 $string['testcaseexchangehdr'] = 'I/O Example Builder';

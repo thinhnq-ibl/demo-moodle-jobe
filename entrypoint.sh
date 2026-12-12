@@ -43,6 +43,7 @@ else
         --adminuser=admin --adminpass="$MOODLE_ADMIN_PASSWORD" --adminemail=admin@example.com \
         --fullname='I/O Example Builder MVP' --shortname='IO MVP'
 fi
+runuser -u www-data -- php admin/cli/adhoc_task.php --execute || true
 
 runuser -u www-data -- php admin/cli/cfg.php --component=qtype_coderunner --name=jobe_host --set="$JOBE_HOST"
 runuser -u www-data -- php admin/cli/cfg.php --component=local_io_example_builder --name=executionhost \

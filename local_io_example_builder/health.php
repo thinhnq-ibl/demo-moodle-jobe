@@ -23,6 +23,7 @@
  */
 
 use local_io_example_builder\execution_service;
+use local_io_example_builder\testcase_service;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -36,10 +37,17 @@ $PAGE->set_title(get_string('healthcheck', $plugin));
 $PAGE->set_heading(get_string('healthcheck', $plugin));
 
 $ready = execution_service::runner_ready();
+$paused = testcase_service::is_runner_paused();
 
 echo $OUTPUT->header();
 echo $OUTPUT->notification(
     get_string($ready ? 'safe_runner_healthy' : 'safe_runner_required', $plugin),
     $ready ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING
 );
+if ($paused) {
+    echo $OUTPUT->notification(
+        get_string('safe_runner_busy', $plugin),
+        \core\output\notification::NOTIFY_WARNING
+    );
+}
 echo $OUTPUT->footer();

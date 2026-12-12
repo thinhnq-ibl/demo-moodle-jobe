@@ -27,7 +27,7 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
 /**
- * Privacy provider for local_io_example_builder implementing GDPR compliance.
+ * Privacy provider for local_io_example_builder implementing Moodle Privacy API.
  *
  * @package    local_io_example_builder
  * @copyright  2026 Nguyen Quoc Thinh
@@ -48,14 +48,11 @@ class provider implements
             'user_id' => 'privacy:metadata:runs:user_id',
             'input_raw' => 'privacy:metadata:runs:input_raw',
             'predicted_output' => 'privacy:metadata:runs:predicted_output',
-            'student_run_output' => 'privacy:metadata:runs:student_run_output',
             'oracle_output' => 'privacy:metadata:runs:oracle_output',
-            'student_code_snapshot' => 'privacy:metadata:runs:student_code_snapshot',
             'purpose' => 'privacy:metadata:runs:purpose',
             'ai_tool' => 'privacy:metadata:runs:ai_tool',
             'ai_other' => 'privacy:metadata:runs:ai_other',
             'ai_session' => 'privacy:metadata:runs:ai_session',
-            'reflection' => 'privacy:metadata:runs:reflection',
             'timecreated' => 'privacy:metadata:runs:timecreated',
         ], 'privacy:metadata:runs');
 
@@ -65,31 +62,20 @@ class provider implements
             'oracle_output' => 'privacy:metadata:contributions:oracle_output',
             'purpose' => 'privacy:metadata:contributions:purpose',
             'status' => 'privacy:metadata:contributions:status',
-            'rating' => 'privacy:metadata:contributions:rating',
-            'review_comment' => 'privacy:metadata:contributions:review_comment',
             'timecreated' => 'privacy:metadata:contributions:timecreated',
         ], 'privacy:metadata:contributions');
 
-        $collection->add_database_table('local_io_example_builder_rewards', [
-            'receiver_user_id' => 'privacy:metadata:rewards:receiver_user_id',
-            'is_claimed' => 'privacy:metadata:rewards:is_claimed',
-            'claimed_at' => 'privacy:metadata:rewards:claimed_at',
-            'timecreated' => 'privacy:metadata:rewards:timecreated',
-        ], 'privacy:metadata:rewards');
+        $collection->add_database_table('local_io_example_builder_quiz_settings', [
+            'updated_by' => 'privacy:metadata:quiz_settings:updated_by',
+            'timecreated' => 'privacy:metadata:quiz_settings:timecreated',
+            'timemodified' => 'privacy:metadata:quiz_settings:timemodified',
+        ], 'privacy:metadata:quiz_settings');
 
-        $collection->add_database_table('local_io_example_builder_reviews', [
-            'reviewer_user_id' => 'privacy:metadata:reviews:reviewer_user_id',
-            'review_note' => 'privacy:metadata:reviews:review_note',
-            'rating' => 'privacy:metadata:reviews:rating',
-            'timecreated' => 'privacy:metadata:reviews:timecreated',
-        ], 'privacy:metadata:reviews');
-
-        $collection->add_database_table('local_io_example_builder_revisions', [
-            'user_id' => 'privacy:metadata:revisions:user_id',
-            'code_content' => 'privacy:metadata:revisions:code_content',
-            'step_number' => 'privacy:metadata:revisions:step_number',
-            'timecreated' => 'privacy:metadata:revisions:timecreated',
-        ], 'privacy:metadata:revisions');
+        $collection->add_database_table('local_io_example_builder_policies', [
+            'updated_by' => 'privacy:metadata:policies:updated_by',
+            'timecreated' => 'privacy:metadata:policies:timecreated',
+            'timemodified' => 'privacy:metadata:policies:timemodified',
+        ], 'privacy:metadata:policies');
 
         $collection->add_external_location_link('jobe', [
             'source' => 'privacy:metadata:jobe:source',
@@ -121,72 +107,53 @@ class provider implements
     }
 
     /**
-     * Export a user's testcase data grouped by course.
+     * Export a user's example builder data grouped by course.
      *
      * @param approved_contextlist $contextlist Approved contexts.
      */
     public static function export_user_data(approved_contextlist $contextlist): void {
         global $DB;
 
-        $userid = $contextlist->get_user()->id;
+        $userid = (int) $contextlist->get_user()->id;
         foreach ($contextlist->get_contexts() as $context) {
             if (!$context instanceof context_course) {
                 continue;
             }
             $courseid = (int) $context->instanceid;
 
-            // Safe field selection: Never export confidential teacher oracle code or internal template snapshots.
+            // Safe field selection: never export reference outputs if policy hides them or internal solution snapshots.
             $privateruns = $DB->get_records_sql(
                 'SELECT id, quiz_id, question_id, input_raw, input_normalized,
-                        predicted_output, student_run_output, student_outcome,
-                        student_code_snapshot, purpose, category,
-                        reflection, ai_tool, ai_other, ai_session, timecreated
+                        predicted_output, purpose, ai_tool, ai_other, ai_session, timecreated
                    FROM {local_io_example_builder_runs}
                   WHERE course_id = ? AND user_id = ?
                   ORDER BY id ASC',
                 [$courseid, $userid]
             );
+            $exportedruns = [];
+            foreach ($privateruns as $run) {
+                $run->timecreated = transform::datetime((int) $run->timecreated);
+                $exportedruns[] = $run;
+            }
 
             $contributions = $DB->get_records_sql(
-                'SELECT id, quiz_id, question_id, input_normalized, purpose, category,
-                        status, rating, review_comment, timecreated, timemodified
+                'SELECT id, quiz_id, question_id, input_normalized, purpose,
+                        status, timecreated, timemodified
                    FROM {local_io_example_builder_contributions}
                   WHERE course_id = ? AND user_id = ?
                   ORDER BY id ASC',
                 [$courseid, $userid]
             );
-
-            $rewards = $DB->get_records_sql(
-                'SELECT id, quiz_id, question_id, reward_source, is_claimed, claimed_at, timecreated
-                   FROM {local_io_example_builder_rewards}
-                  WHERE course_id = ? AND receiver_user_id = ?
-                  ORDER BY id ASC',
-                [$courseid, $userid]
-            );
-
-            $revisions = $DB->get_records_sql(
-                'SELECT id, quiz_id, question_id, step_number, code_content, timecreated
-                   FROM {local_io_example_builder_revisions}
-                  WHERE course_id = ? AND user_id = ?
-                  ORDER BY id ASC',
-                [$courseid, $userid]
-            );
-
-            $reviewsconducted = $DB->get_records_sql(
-                'SELECT r.id, r.contribution_id, r.rating, r.review_note, r.timecreated
-                   FROM {local_io_example_builder_reviews} r
-                   JOIN {local_io_example_builder_contributions} c ON c.id = r.contribution_id
-                  WHERE c.course_id = ? AND r.reviewer_user_id = ?
-                  ORDER BY r.id ASC',
-                [$courseid, $userid]
-            );
+            $exportedcontributions = [];
+            foreach ($contributions as $contribution) {
+                $contribution->timecreated = transform::datetime((int) $contribution->timecreated);
+                $contribution->timemodified = transform::datetime((int) $contribution->timemodified);
+                $exportedcontributions[] = $contribution;
+            }
 
             $data = (object) [
-                'private_runs' => array_values($privateruns),
-                'contributions' => array_values($contributions),
-                'received_rewards' => array_values($rewards),
-                'code_revisions' => array_values($revisions),
-                'reviews_conducted' => array_values($reviewsconducted),
+                'private_runs' => $exportedruns,
+                'contributions' => $exportedcontributions,
             ];
             writer::with_context($context)->export_data(
                 [get_string('privacy:path', 'local_io_example_builder')],
@@ -240,10 +207,21 @@ class provider implements
                 UNION
                 SELECT user_id FROM {local_io_example_builder_contributions} WHERE course_id = :c2
                 UNION
-                SELECT receiver_user_id AS user_id FROM {local_io_example_builder_rewards} WHERE course_id = :c3
+                SELECT qs.updated_by AS user_id
+                  FROM {local_io_example_builder_quiz_settings} qs
+                  JOIN {quiz} qz1 ON qz1.id = qs.quiz_id
+                 WHERE qz1.course = :c3 AND qs.updated_by IS NOT NULL
                 UNION
-                SELECT user_id FROM {local_io_example_builder_revisions} WHERE course_id = :c4";
-        $records = $DB->get_records_sql($sql, ['c1' => $courseid, 'c2' => $courseid, 'c3' => $courseid, 'c4' => $courseid]);
+                SELECT p.updated_by AS user_id
+                  FROM {local_io_example_builder_policies} p
+                  JOIN {quiz} qz2 ON qz2.id = p.quiz_id
+                 WHERE qz2.course = :c4 AND p.updated_by IS NOT NULL";
+        $records = $DB->get_records_sql($sql, [
+            'c1' => $courseid,
+            'c2' => $courseid,
+            'c3' => $courseid,
+            'c4' => $courseid,
+        ]);
         $userids = [];
         foreach ($records as $r) {
             if (!empty($r->user_id)) {
@@ -290,9 +268,15 @@ class provider implements
                 UNION
                 SELECT course_id FROM {local_io_example_builder_contributions} WHERE user_id {$in2}
                 UNION
-                SELECT course_id FROM {local_io_example_builder_rewards} WHERE receiver_user_id {$in3}
+                SELECT qz1.course AS course_id
+                  FROM {local_io_example_builder_quiz_settings} qs
+                  JOIN {quiz} qz1 ON qz1.id = qs.quiz_id
+                 WHERE qs.updated_by {$in3}
                 UNION
-                SELECT course_id FROM {local_io_example_builder_revisions} WHERE user_id {$in4}";
+                SELECT qz2.course AS course_id
+                  FROM {local_io_example_builder_policies} p
+                  JOIN {quiz} qz2 ON qz2.id = p.quiz_id
+                 WHERE p.updated_by {$in4}";
         $records = $DB->get_records_sql($sql, $params);
         $courseids = [];
         foreach ($records as $r) {
@@ -313,25 +297,13 @@ class provider implements
 
         $tx = $DB->start_delegated_transaction();
         try {
-            // Delete reviews for contributions in this course.
-            $DB->execute(
-                'DELETE FROM {local_io_example_builder_reviews} WHERE contribution_id IN (
-                    SELECT id FROM {local_io_example_builder_contributions} WHERE course_id = ?
-                )',
-                [$courseid]
-            );
-            $DB->delete_records('local_io_example_builder_rewards', ['course_id' => $courseid]);
             $DB->delete_records('local_io_example_builder_canonical', ['course_id' => $courseid]);
             $DB->delete_records('local_io_example_builder_contributions', ['course_id' => $courseid]);
             $DB->delete_records('local_io_example_builder_runs', ['course_id' => $courseid]);
-            $DB->delete_records('local_io_example_builder_revisions', ['course_id' => $courseid]);
-            $DB->delete_records('local_io_example_builder_seeds', ['course_id' => $courseid]);
-            $DB->delete_records('local_io_example_builder_solutions', ['course_id' => $courseid]);
-            $DB->delete_records('local_io_example_builder_views', ['course_id' => $courseid]);
-
             self::delete_course_policies($courseid);
             $tx->allow_commit();
         } catch (\Throwable $e) {
+            $tx->rollback($e);
             throw $e;
         }
     }
@@ -345,52 +317,74 @@ class provider implements
     private static function delete_user_data(int $userid, array $courseids): void {
         global $DB;
 
-        foreach ($courseids as $courseid) {
-            $courseid = (int) $courseid;
+        foreach (array_unique(array_map('intval', $courseids)) as $courseid) {
             $tx = $DB->start_delegated_transaction();
             try {
-                $owned = $DB->get_fieldset_select(
+                $owned = $DB->get_records(
                     'local_io_example_builder_contributions',
-                    'id',
-                    'course_id = :cid AND user_id = :uid',
-                    ['cid' => $courseid, 'uid' => $userid]
+                    ['course_id' => $courseid, 'user_id' => $userid],
+                    'id ASC',
+                    'id, status'
                 );
 
-                if (!empty($owned)) {
-                    [$insql, $inparams] = $DB->get_in_or_equal($owned, SQL_PARAMS_NAMED, 'contrib');
-                    $DB->delete_records_select('local_io_example_builder_reviews', "contribution_id {$insql}", $inparams);
-                    $DB->delete_records_select('local_io_example_builder_rewards', "contribution_id {$insql}", $inparams);
-                    $DB->delete_records_select(
+                foreach ($owned as $contrib) {
+                    $contribid = (int) $contrib->id;
+                    $canonical = $DB->get_record(
                         'local_io_example_builder_canonical',
-                        "canonical_contribution_id {$insql}",
-                        $inparams
+                        ['canonical_contribution_id' => $contribid]
                     );
-                    $DB->execute(
-                        "UPDATE {local_io_example_builder_contributions}
-                            SET duplicate_of = NULL, status = 'submitted'
-                          WHERE duplicate_of {$insql}",
-                        $inparams
-                    );
+                    if ($canonical) {
+                        $next = $DB->get_records_select(
+                            'local_io_example_builder_contributions',
+                            'duplicate_of = :dup AND user_id <> :uid',
+                            ['dup' => $contribid, 'uid' => $userid],
+                            'id ASC',
+                            'id',
+                            0,
+                            1
+                        );
+                        $replacement = $next ? reset($next) : null;
+                        if ($replacement) {
+                            $newcanonicalid = (int) $replacement->id;
+                            $DB->update_record('local_io_example_builder_contributions', (object) [
+                                'id' => $newcanonicalid,
+                                'status' => 'approved',
+                                'duplicate_of' => null,
+                                'timemodified' => time(),
+                            ]);
+                            $DB->execute(
+                                'UPDATE {local_io_example_builder_contributions}
+                                    SET duplicate_of = :newid
+                                  WHERE duplicate_of = :oldid',
+                                ['newid' => $newcanonicalid, 'oldid' => $contribid]
+                            );
+                            $DB->update_record('local_io_example_builder_canonical', (object) [
+                                'id' => (int) $canonical->id,
+                                'canonical_contribution_id' => $newcanonicalid,
+                            ]);
+                        } else {
+                            $DB->delete_records('local_io_example_builder_canonical', ['id' => (int) $canonical->id]);
+                        }
+                    } else {
+                        $DB->execute(
+                            'UPDATE {local_io_example_builder_contributions}
+                                SET duplicate_of = NULL
+                              WHERE duplicate_of = :oldid',
+                            ['oldid' => $contribid]
+                        );
+                    }
+                }
+
+                if (!empty($owned)) {
+                    [$insql, $inparams] = $DB->get_in_or_equal(array_keys($owned), SQL_PARAMS_NAMED, 'contrib');
                     $DB->delete_records_select('local_io_example_builder_contributions', "id {$insql}", $inparams);
                 }
 
-                $DB->delete_records('local_io_example_builder_rewards', ['course_id' => $courseid, 'receiver_user_id' => $userid]);
                 $DB->delete_records('local_io_example_builder_runs', ['course_id' => $courseid, 'user_id' => $userid]);
-                $DB->delete_records('local_io_example_builder_revisions', ['course_id' => $courseid, 'user_id' => $userid]);
-                $DB->delete_records('local_io_example_builder_views', ['course_id' => $courseid, 'user_id' => $userid]);
-
-                // Anonymise review notes given by this user.
-                $DB->execute(
-                    'UPDATE {local_io_example_builder_reviews} SET reviewer_user_id = 0
-                      WHERE contribution_id IN (
-                          SELECT id FROM {local_io_example_builder_contributions} WHERE course_id = :cid
-                      ) AND reviewer_user_id = :uid',
-                    ['cid' => $courseid, 'uid' => $userid]
-                );
-
                 self::anonymise_policy_editor($courseid, $userid);
                 $tx->allow_commit();
             } catch (\Throwable $e) {
+                $tx->rollback($e);
                 throw $e;
             }
         }

@@ -215,9 +215,11 @@ if ($selected) {
 
     $limit = 20;
     if ($teacherview && ($caninspect || $canmanage)) {
+        $userfieldsapi = \core_user\fields::for_name();
+        $namefields = $userfieldsapi->get_sql('u', false, '', '', false)->selects;
         $data['teacher_examples'] = array_values($DB->get_records_sql(
             "SELECT c.id, c.status, r.input_raw, r.predicted_output, c.purpose, r.ai_tool, r.ai_other, r.ai_session,
-                    u.firstname, u.lastname
+                    {$namefields}
                FROM {local_io_example_builder_contributions} c
                JOIN {local_io_example_builder_runs} r ON r.id = c.run_id
                JOIN {user} u ON u.id = c.user_id
@@ -370,7 +372,7 @@ if ($selected) {
                 'can_publish' => $cancontribute && $match && !$submitted && !empty($run->ai_tool),
                 'show_reference' => $showreference,
                 'reference_output' => $showreference ? $run->oracle_output : null,
-                'reference_empty' => (string) $run->oracle_output === '',
+                'reference_empty' => $showreference && (string) $run->oracle_output === '',
             ];
         }
         $data['form'] = $form;

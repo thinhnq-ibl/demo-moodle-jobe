@@ -23,7 +23,7 @@ use mod_quiz\local\access_rule_base;
 use mod_quiz\quiz_settings;
 
 /**
- * Access rule to toggle student testcase contribution and exchange per quiz.
+ * Access rule to toggle student I/O example building per quiz.
  *
  * @package    quizaccess_io_example_builder
  * @copyright  2026 Nguyen Quoc Thinh
@@ -50,7 +50,7 @@ class quizaccess_io_example_builder extends access_rule_base {
     }
 
     /**
-     * Check if testcase exchange is enabled for a given quiz ID.
+     * Check if I/O Example Builder is enabled for a given quiz ID.
      *
      * @param int $quizid Quiz ID.
      * @return bool
@@ -62,14 +62,11 @@ class quizaccess_io_example_builder extends access_rule_base {
             if (!$DB->get_manager()->table_exists('local_io_example_builder_quiz_settings')) {
                 return false;
             }
-            $record = $DB->get_record('local_io_example_builder_quiz_settings', ['quiz_id' => $quizid], 'is_enabled, enabled');
-            if ($record) {
-                return (!empty($record->is_enabled) || !empty($record->enabled));
-            }
+            $record = $DB->get_record('local_io_example_builder_quiz_settings', ['quiz_id' => $quizid], 'enabled');
+            return $record && !empty($record->enabled);
         } catch (\Throwable $e) {
             return false;
         }
-        return false;
     }
 
     /**
@@ -88,13 +85,45 @@ class quizaccess_io_example_builder extends access_rule_base {
         );
         $mform->addHelpButton('enable_io_example_builder', 'enabletestcaseexchange', 'quizaccess_io_example_builder');
 
-        // Load current setting if editing existing quiz.
         $defaultval = 0;
         $currentquiz = $quizform->get_current();
         if (!empty($currentquiz->id)) {
-            $defaultval = self::is_quiz_enabled((int)$currentquiz->id) ? 1 : 0;
+            $defaultval = self::is_quiz_enabled((int) $currentquiz->id) ? 1 : 0;
         }
         $mform->setDefault('enable_io_example_builder', $defaultval);
+    }
+
+    /**
+     * Validate Quiz eligibility when enabling I/O Example Builder.
+     *
+     * @param array $errors Existing validation errors.
+     * @param array $data Submitted form data.
+     * @param array $files Submitted files.
+     * @param mod_quiz_mod_form $quizform Quiz form object.
+     * @return array Validation errors.
+     */
+    public static function validate_settings_form_fields(
+        array $errors,
+        array $data,
+        $files,
+        mod_quiz_mod_form $quizform
+    ): array {
+        if (empty($data['enable_io_example_builder'])) {
+            return $errors;
+        }
+
+        $timelimit = (int) ($data['timelimit'] ?? 0);
+        $groupmode = (int) ($data['groupmode'] ?? NOGROUPS);
+        $current = $quizform->get_current();
+        $grade = isset($current->grade)
+            ? (float) $current->grade
+            : (float) get_config('quiz', 'maximumgrade');
+
+        if ($grade !== 0.0 || $timelimit !== 0 || $groupmode === SEPARATEGROUPS) {
+            $errors['enable_io_example_builder'] = get_string('practice_quiz_required', 'quizaccess_io_example_builder');
+        }
+
+        return $errors;
     }
 
     /**
@@ -130,13 +159,13 @@ class quizaccess_io_example_builder extends access_rule_base {
     public static function delete_settings($quiz) {
         global $DB;
 
-        $quizid = (int)$quiz->id;
+        $quizid = (int) $quiz->id;
         try {
             if ($DB->get_manager()->table_exists('local_io_example_builder_quiz_settings')) {
                 $DB->delete_records('local_io_example_builder_quiz_settings', ['quiz_id' => $quizid]);
             }
         } catch (\Throwable $e) {
-            debugging('Error deleting testcase exchange settings: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            debugging('Error deleting I/O Example Builder settings: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
     }
 
@@ -146,6 +175,10 @@ class quizaccess_io_example_builder extends access_rule_base {
      * @return string
      */
     public function description() {
+        if (!has_capability('local/io_example_builder:view', $this->quizobj->get_context())) {
+            return '';
+        }
+
         $quizid = $this->quiz->id;
         $courseid = $this->quiz->course;
 
@@ -157,23 +190,21 @@ class quizaccess_io_example_builder extends access_rule_base {
         $btn = \html_writer::link(
             $dashboardurl,
             get_string('gotodashboard', 'quizaccess_io_example_builder'),
-            ['class' => 'btn btn-outline-primary font-weight-bold text-nowrap']
+            ['class' => 'btn btn-outline-primary fw-bold text-nowrap']
         );
 
         $headertext = get_string('testcasebanner', 'quizaccess_io_example_builder');
         $desctext = get_string('testcasebanner_desc', 'quizaccess_io_example_builder');
 
-        $content = \html_writer::div(
+        return \html_writer::div(
             '<div class="d-flex align-items-center justify-content-between flex-wrap">' .
-                '<div class="mr-3 mb-2 mb-md-0">' .
-                    '<div class="font-weight-bold text-dark mb-1">' . $headertext . '</div>' .
+                '<div class="me-3 mb-2 mb-md-0">' .
+                    '<div class="fw-bold text-dark mb-1">' . $headertext . '</div>' .
                     '<div class="text-muted small">' . $desctext . '</div>' .
                 '</div>' .
                 '<div class="mt-1 mt-md-0">' . $btn . '</div>' .
             '</div>',
             'card bg-light border p-3 my-4'
         );
-
-        return $content;
     }
 }

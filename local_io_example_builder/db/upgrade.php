@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin installation hook.
+ * Upgrade steps for local_io_example_builder.
  *
  * @package    local_io_example_builder
  * @copyright  2026 Nguyen Quoc Thinh
@@ -23,11 +23,11 @@
  */
 
 /**
- * Initialise plugin tables and settings.
+ * Execute local_io_example_builder database upgrades.
  *
+ * @param int $oldversion The previously installed plugin version.
  * @return bool
  */
-function xmldb_local_io_example_builder_install() {
-    set_config('runnerpauseduntil', 0, 'local_io_example_builder');
+function xmldb_local_io_example_builder_upgrade(int $oldversion): bool {
     return true;
 }

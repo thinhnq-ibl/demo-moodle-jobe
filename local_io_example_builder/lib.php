@@ -15,26 +15,25 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Plugin callbacks and configuration helpers.
+ * Plugin navigation callbacks.
  *
  * @package local_io_example_builder
  * @copyright 2026 Nguyen Quoc Thinh
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 /**
- * Add the testcase exchange link to course navigation.
+ * Add the I/O Example Builder link to course navigation.
  *
  * @param navigation_node $parentnode Course navigation node.
  * @param stdClass $course Current course.
  * @param context_course $context Course context.
  */
 function local_io_example_builder_extend_navigation_course(navigation_node $parentnode, stdClass $course, context_course $context) {
-    // Hide the link from guests and logged-out users.
     if (!isloggedin() || isguestuser()) {
         return;
     }
 
-    // Respect the course-level view capability.
     if (!has_capability('local/io_example_builder:view', $context)) {
         return;
     }
@@ -54,7 +53,7 @@ function local_io_example_builder_extend_navigation_course(navigation_node $pare
 }
 
 /**
- * Add contextual testcase links to Quiz navigation.
+ * Add contextual links to course and Quiz settings navigation.
  *
  * @param settings_navigation $navigation Settings navigation.
  * @param context $context Current page context.
@@ -91,12 +90,11 @@ function local_io_example_builder_extend_settings_navigation(settings_navigation
     if (!$cm || $cm->modname !== 'quiz') {
         return;
     }
-    $context = context_course::instance($cm->course);
     if (!has_capability('local/io_example_builder:view', $context)) {
         return;
     }
 
-    $url = new moodle_url('/local/io_example_builder/index.php', ['course' => $cm->course]);
+    $url = new moodle_url('/local/io_example_builder/index.php', ['course' => $cm->course, 'quiz' => $cm->instance]);
     $label = get_string('nav_testcase_bank', 'local_io_example_builder');
     if (has_capability('local/io_example_builder:manage', $context)) {
         $questions = \local_io_example_builder\context_service::questions_for_course($cm->course);
@@ -120,85 +118,4 @@ function local_io_example_builder_extend_settings_navigation(settings_navigation
         'io_example_builder_quiz',
         new pix_icon('i/report', '')
     );
-}
-
-/**
- * Note: Quiz settings toggle is managed centrally by quizaccess_io_example_builder (Quiz Access Rule)
- * to comply with standard Moodle architecture and prevent duplicate form fields.
- */
-
-/**
- * Show contribution links in an enabled practice quiz.
- *
- * @return string HTML displayed before the page footer.
- */
-function local_io_example_builder_before_footer(): string {
-    global $PAGE, $USER;
-
-    if (!isloggedin() || isguestuser()) {
-        return '';
-    }
-    try {
-        $cm = $PAGE->cm;
-    } catch (Throwable $e) {
-        return '';
-    }
-    if (!$cm || $cm->modname !== 'quiz') {
-        return '';
-    }
-    if (
-        !in_array($PAGE->pagetype, [
-        'mod-quiz-attempt',
-        'mod-quiz-summary',
-        'mod-quiz-view',
-        'mod-quiz-review',
-        ], true)
-    ) {
-        return '';
-    }
-
-    $coursecontext = context_course::instance($cm->course);
-    if (!has_capability('local/io_example_builder:contribute', $coursecontext)) {
-        return '';
-    }
-
-    $service = new \local_io_example_builder\testcase_service();
-    if (empty($service->quiz_settings((int) $cm->instance)['enabled'])) {
-        return '';
-    }
-    if (!\local_io_example_builder\practice_access::student_quiz($cm, (int) $USER->id)) {
-        return '';
-    }
-
-    $links = [];
-    $questions = \local_io_example_builder\context_service::questions_for_course((int) $cm->course);
-    foreach ($questions as $question) {
-        if (
-            (int) $question->quizid !== (int) $cm->instance ||
-                !\local_io_example_builder\execution_service::supports_type((string) $question->coderunnertype) ||
-                ($service->question_policy((int) $cm->instance, (int) $question->questionid)['input_mode'] ?? '') !== 'stdin'
-        ) {
-            continue;
-        }
-        $url = new moodle_url('/local/io_example_builder/index.php', [
-            'course' => $cm->course,
-            'question' => $question->quizid . ':' . $question->questionid,
-        ]);
-        $links[] = html_writer::link(
-            $url,
-            get_string('contributetestcaseafterquiz', 'local_io_example_builder') . ': ' . s($question->questionname),
-            ['class' => 'btn btn-primary mr-2 mb-2']
-        );
-    }
-    if (!$links) {
-        return '';
-    }
-
-    $content = html_writer::tag(
-        'p',
-        get_string('contributetestcaseafterquizintro', 'local_io_example_builder'),
-        ['class' => 'mb-2']
-    );
-    $content .= implode('', $links);
-    return html_writer::div($content, 'card card-body mt-4 mb-4');
 }

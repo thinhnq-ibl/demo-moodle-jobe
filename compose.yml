@@ -2,7 +2,7 @@ name: io-example-builder-mvp
 
 services:
   mariadb:
-    image: mariadb:10.11
+    image: mariadb:11.4
     environment:
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
       MARIADB_DATABASE: moodle
@@ -75,8 +75,8 @@ services:
       IO_EXAMPLE_BUILDER_JOBE_ORIGIN: https://builder-tls
     volumes:
       - moodledata:/var/www/moodledata
-      - ./local_io_example_builder:/var/www/html/local/io_example_builder:ro
-      - ./quizaccess_io_example_builder:/var/www/html/mod/quiz/accessrule/io_example_builder:ro
+      - ./local_io_example_builder:/var/www/html/public/local/io_example_builder:ro
+      - ./quizaccess_io_example_builder:/var/www/html/public/mod/quiz/accessrule/io_example_builder:ro
       - ./docker/blocked-hosts:/etc/moodle-mvp/blocked-hosts:ro
       - mvp-ca:/var/run/mvp-ca:ro
     depends_on:
@@ -89,11 +89,13 @@ services:
       export-ca:
         condition: service_completed_successfully
     networks:
+      - frontend
       - database
       - grading
       - runner
 
 networks:
+  frontend:
   database:
     internal: true
   grading:

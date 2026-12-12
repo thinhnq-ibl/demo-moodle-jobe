@@ -35,19 +35,19 @@
 <p class="mt-3">{{#str}} mvp_no_questions, local_io_example_builder {{/str}}</p>
 {{/has_question}}
 {{#has_question}}
-<form class="form-inline my-3" method="get">
+<form class="d-flex flex-wrap align-items-center gap-2 my-3" method="get">
     <input type="hidden" name="course" value="{{course_id}}">
     {{#preview}}<input type="hidden" name="preview" value="1">{{/preview}}
     {{#show_library}}<input type="hidden" name="library" value="1">{{/show_library}}
-    <label class="mr-2" for="io-question">{{#str}} mvp_question, local_io_example_builder {{/str}}</label>
-    <select class="form-control mr-2" id="io-question" name="question">
+    <label class="me-2" for="io-question">{{#str}} mvp_question, local_io_example_builder {{/str}}</label>
+    <select class="form-select w-auto me-2" id="io-question" name="question">
         {{#question_options}}
         <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
         {{/question_options}}
     </select>
     <button class="btn btn-secondary" type="submit">{{#str}} mvp_open, local_io_example_builder {{/str}}</button>
 </form>
-<div class="mb-3">
+<div class="mb-3 d-flex flex-wrap gap-2">
     <a class="btn btn-outline-secondary" href="{{back_to_quiz}}">{{#str}} mvp_back_to_quiz, local_io_example_builder {{/str}}</a>
     {{#teacher}}
     {{#policy_url}}<a class="btn btn-outline-secondary" href="{{policy_url}}">{{#str}} managepolicies, local_io_example_builder {{/str}}</a>{{/policy_url}}
@@ -147,40 +147,40 @@
     <input type="hidden" name="action" value="run">
     <fieldset {{#readonly}}disabled{{/readonly}}>
         <legend>{{#str}} mvp_build, local_io_example_builder {{/str}}</legend>
-        <div class="form-row">
-            <div class="form-group col-md">
-                <label for="io-input">{{#str}} mvp_input, local_io_example_builder {{/str}}</label>
-                <textarea rows="3" class="form-control text-monospace" id="io-input" name="test_input" aria-describedby="io-input-hint">{{form.input_raw}}</textarea>
-                <small id="io-input-hint" class="form-text text-muted">{{input_hint}}</small>
+        <div class="row">
+            <div class="col-md mb-3">
+                <label class="form-label" for="io-input">{{#str}} mvp_input, local_io_example_builder {{/str}}</label>
+                <textarea rows="3" class="form-control font-monospace" id="io-input" name="test_input" aria-describedby="io-input-hint">{{form.input_raw}}</textarea>
+                <small id="io-input-hint" class="form-text text-muted d-block">{{input_hint}}</small>
                 <label class="mt-1"><input type="checkbox" name="empty_input" value="1" {{#form.empty_input}}checked{{/form.empty_input}}> {{#str}} mvp_empty_input, local_io_example_builder {{/str}}</label>
             </div>
-            <div class="form-group col-md">
-                <label for="io-prediction">{{#str}} mvp_prediction, local_io_example_builder {{/str}}</label>
-                <textarea rows="3" class="form-control text-monospace" id="io-prediction" name="predicted_output">{{form.predicted_output}}</textarea>
+            <div class="col-md mb-3">
+                <label class="form-label" for="io-prediction">{{#str}} mvp_prediction, local_io_example_builder {{/str}}</label>
+                <textarea rows="3" class="form-control font-monospace" id="io-prediction" name="predicted_output">{{form.predicted_output}}</textarea>
                 <label class="mt-1"><input type="checkbox" name="empty_output" value="1" {{#form.empty_output}}checked{{/form.empty_output}}> {{#str}} mvp_empty_output, local_io_example_builder {{/str}}</label>
             </div>
         </div>
-        <div class="form-group">
-            <label for="io-purpose">{{#str}} mvp_purpose, local_io_example_builder {{/str}}</label>
+        <div class="mb-3">
+            <label class="form-label" for="io-purpose">{{#str}} mvp_purpose, local_io_example_builder {{/str}}</label>
             <textarea rows="3" class="form-control" id="io-purpose" name="purpose" maxlength="1000" required aria-describedby="io-purpose-hint">{{form.purpose}}</textarea>
             <small class="form-text text-muted" id="io-purpose-hint">{{#str}} mvp_purpose_hint, local_io_example_builder {{/str}}</small>
         </div>
-        <div class="form-group">
-            <label for="io-ai">{{#str}} mvp_ai_label, local_io_example_builder {{/str}}</label>
-            <select class="form-control" id="io-ai" name="ai_tool" required>
+        <div class="mb-3">
+            <label class="form-label" for="io-ai">{{#str}} mvp_ai_label, local_io_example_builder {{/str}}</label>
+            <select class="form-select" id="io-ai" name="ai_tool" required>
                 <option value="">{{#str}} mvp_ai_select, local_io_example_builder {{/str}}</option>
                 {{#ai_options}}
                 <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
                 {{/ai_options}}
             </select>
         </div>
-        <div class="form-group" id="io-ai-other-field">
-            <label for="io-ai-other">{{#str}} mvp_ai_other_name, local_io_example_builder {{/str}}</label>
+        <div class="mb-3" id="io-ai-other-field">
+            <label class="form-label" for="io-ai-other">{{#str}} mvp_ai_other_name, local_io_example_builder {{/str}}</label>
             <input class="form-control" id="io-ai-other" name="ai_other" value="{{form.ai_other}}" maxlength="120">
         </div>
-        <div class="form-group" id="io-ai-session-field">
-            <label for="io-ai-session">{{#str}} mvp_ai_session, local_io_example_builder {{/str}}</label>
-            <input type="file" class="form-control-file" id="io-ai-session" name="ai_session_file"
+        <div class="mb-3" id="io-ai-session-field">
+            <label class="form-label" for="io-ai-session">{{#str}} mvp_ai_session, local_io_example_builder {{/str}}</label>
+            <input type="file" class="form-control" id="io-ai-session" name="ai_session_file"
                    accept=".txt,.md,text/plain,text/markdown" aria-describedby="io-ai-session-hint">
             <small class="form-text text-muted" id="io-ai-session-hint">{{#str}} mvp_ai_session_hint, local_io_example_builder {{/str}}</small>
         </div>
@@ -214,10 +214,10 @@
     const updateFields = () => {
         const useAI = select.value !== '' && select.value !== 'none';
         other.required = select.value === 'other';
-        other.closest('.form-group').hidden = !other.required;
+        other.closest('.mb-3').hidden = !other.required;
         session.required = useAI;
         session.disabled = !useAI;
-        session.closest('.form-group').hidden = !useAI;
+        session.closest('.mb-3').hidden = !useAI;
     };
     select.addEventListener('change', updateFields);
     updateFields();

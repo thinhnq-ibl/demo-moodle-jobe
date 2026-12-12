@@ -15,15 +15,19 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Retired web timeline endpoint.
+ * Upgrade steps for quizaccess_io_example_builder.
  *
- * @package local_io_example_builder
- * @copyright 2026 Nguyen Quoc Thinh
- * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @package    quizaccess_io_example_builder
+ * @copyright  2026 Nguyen Quoc Thinh
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-require_once(__DIR__ . '/../../config.php');
-
-require_login();
-http_response_code(410);
-echo s(get_string('safe_export_retired', 'local_io_example_builder'));
+/**
+ * Execute quizaccess_io_example_builder database upgrades.
+ *
+ * @param int $oldversion The previously installed plugin version.
+ * @return bool
+ */
+function xmldb_quizaccess_io_example_builder_upgrade(int $oldversion): bool {
+    return true;
+}

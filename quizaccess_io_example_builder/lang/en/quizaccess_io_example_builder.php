@@ -24,12 +24,12 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['disabled_notice'] = 'I/O Example Builder is disabled for this quiz.';
 $string['enabletestcaseexchange'] = 'Enable I/O Example Builder';
 $string['enabletestcaseexchange_help'] = 'Use an ungraded, untimed practice quiz without separate groups. Configure an eligible question in I/O Example Builder.';
 $string['gotodashboard'] = 'Open I/O Example Builder';
 $string['pluginname'] = 'I/O Example Builder quiz integration';
-$string['privacy:metadata'] = 'The Testcase Contribution and Exchange access rule plugin does not store any personal data. It only controls Quiz access configuration.';
+$string['practice_quiz_required'] = 'I/O Example Builder requires an ungraded practice quiz (maximum grade 0), no time limit, and no separate groups.';
+$string['privacy:metadata'] = 'The I/O Example Builder quiz integration plugin does not store any personal data. It only controls Quiz access configuration.';
 $string['testcasebanner'] = 'I/O Example Builder is enabled';
 $string['testcasebanner_desc'] = 'Create an input, predict the output, and explain the rule or constraint your example tests.';
 $string['testcaseexchangehdr'] = 'I/O Example Builder';

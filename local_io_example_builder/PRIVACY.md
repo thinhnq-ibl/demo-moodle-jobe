@@ -1,7 +1,7 @@
 # Privacy information
 
-The plugin stores Moodle user identifiers, inputs, predicted and reference outputs, explanations and AI declarations. An AI declaration may include a tool name and the plain text extracted from a TXT or Markdown file. The upload is processed as text in Moodle.
+The plugin stores Moodle user identifiers, inputs, predicted and reference outputs, explanations, AI declarations, and policy editor audit identifiers (`updated_by`). An AI declaration may include a tool name and the plain text extracted from a UTF-8 `.txt` or `.md` file (up to 12,000 characters), processed strictly as text in Moodle.
 
-Teachers with access to submitted examples can read explanations and AI declarations. The class library shows input and, when enabled, reference output. The builder no longer collects code revisions or reference source snapshots. Historical records remain covered by Moodle privacy operations.
+Teachers with `local/io_example_builder:review` or `local/io_example_builder:manage` can read explanations and escaped AI declarations. The student shared library displays normalised input and, only when enabled by the teacher, reference output. All personal data tables (`runs`, `contributions`, `quiz_settings`, `policies`) are covered by Moodle's Privacy API for discovery, JSON export (excluding hidden reference outputs), user deletion (with automatic promotion of duplicate examples when a canonical author is removed), and course deletion.
 
-The dedicated Jobe runner receives the standalone reference program and input during execution. The transcript and explanation stay in Moodle. Runner processing and retention depend on the operator's configuration. The administrator CLI supports a legacy timeline export in JSON, with source included only when requested locally.
+The dedicated Jobe runner receives only the teacher's standalone Python 3 reference program and the student's stdin input during execution. Student explanations, AI declarations, and uploaded conversation files stay exclusively in Moodle.
