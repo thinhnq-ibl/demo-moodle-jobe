@@ -1,5 +1,7 @@
 # Moodle CodeRunner & Testcase Exchange Platform (v2.3.1-beta)
 
+**Reviewing I/O Example Builder?** Use the [reviewer demo release](https://github.com/thinhnq-ibl/demo-moodle-jobe/releases/tag/v1.0.0) for the current Moodle 5.3 Docker Compose setup and course backup. The [reviewer guide](https://github.com/thinhnq-ibl/demo-moodle-jobe/blob/v1.0.0/REVIEWER.md) includes the verification steps.
+
 Nền tảng kiểm thử và trao đổi testcase giữa sinh viên cho các câu hỏi lập trình CodeRunner trên Moodle LMS, tích hợp cụm Jobe Sandbox chạy song song.
 
 ---
