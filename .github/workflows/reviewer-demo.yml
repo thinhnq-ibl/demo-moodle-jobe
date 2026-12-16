@@ -1,0 +1,85 @@
+name: Reviewer demo
+
+on:
+  push:
+    branches: [mvp]
+    paths:
+      - compose.yml
+      - Dockerfile
+      - entrypoint.sh
+      - .dockerignore
+      - 'docker/**'
+      - .github/workflows/reviewer-demo.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BACKUP: io-example-builder-demo-nu.mbz
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and start the demo
+        run: |
+          bash -n entrypoint.sh
+          docker compose config --quiet
+          docker compose up --build --detach --wait --wait-timeout 600
+
+      - name: Verify the seeded quiz and restart
+        run: |
+          docker compose exec -T --user www-data moodle php -l /opt/ioeb-demo/reviewer-demo.php
+          docker compose exec -T --user www-data moodle php /opt/ioeb-demo/reviewer-demo.php --verify
+          docker compose stop moodle
+          docker compose up --detach --wait --wait-timeout 300 moodle
+          docker compose exec -T --user www-data moodle php /opt/ioeb-demo/reviewer-demo.php --verify
+
+      - name: Export the course without users
+        run: |
+          docker compose exec -T --user www-data moodle php /opt/ioeb-demo/reviewer-demo.php --backup="/tmp/$BACKUP"
+          docker compose cp "moodle:/tmp/$BACKUP" "$BACKUP"
+          test -s "$BACKUP"
+
+      - name: Restore and verify on a clean Moodle database
+        run: |
+          docker compose down --volumes
+          MVP_SEED_DEMO=0 docker compose up --detach --wait --wait-timeout 600
+          docker compose cp "$BACKUP" "moodle:/tmp/$BACKUP"
+          docker compose exec -T --user www-data moodle php admin/cli/restore_backup.php --file="/tmp/$BACKUP" --categoryid=1
+          docker compose exec -T --user www-data moodle php /opt/ioeb-demo/reviewer-demo.php --verify
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewer-course
+          path: io-example-builder-demo-nu.mbz
+          if-no-files-found: error
+
+      - name: Collect startup logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Remove the disposable test environment
+        if: always()
+        run: docker compose down --volumes
+
+  release:
+    needs: verify
+    if: startsWith(github.event.head_commit.message, 'Release reviewer demo v1.0.0')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: reviewer-course
+      - name: Publish the tested backup and version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum io-example-builder-demo-nu.mbz > SHA256SUMS
+          gh release create v1.0.0 io-example-builder-demo-nu.mbz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'I/O Example Builder reviewer demo 1.0.0' \
+            --notes 'Run Docker Compose from this tag or restore the attached Moodle course backup. The workflow tested a fresh site, backup and clean restore with Moodle 5.3, I/O Example Builder 1.0.1 and Quiz Integration 1.0.0.'

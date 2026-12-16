@@ -43,12 +43,24 @@ else
         --adminuser=admin --adminpass="$MOODLE_ADMIN_PASSWORD" --adminemail=admin@example.com \
         --fullname='I/O Example Builder MVP' --shortname='IO MVP'
 fi
-runuser -u www-data -- php admin/cli/adhoc_task.php --execute || true
+runuser -u www-data -- php admin/cli/adhoc_task.php --execute
 
 runuser -u www-data -- php admin/cli/cfg.php --component=qtype_coderunner --name=jobe_host --set="$JOBE_HOST"
 runuser -u www-data -- php admin/cli/cfg.php --component=local_io_example_builder --name=executionhost \
     --set="$IO_EXAMPLE_BUILDER_JOBE_ORIGIN"
 runuser -u www-data -- php admin/cli/cfg.php --name=curlsecurityblockedhosts --set="$(cat /etc/moodle-mvp/blocked-hosts)"
+
+for runner in "http://${JOBE_HOST}" "$IO_EXAMPLE_BUILDER_JOBE_ORIGIN"; do
+    if ! curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors \
+        --connect-timeout 3 --max-time 5 "$runner/jobe/index.php/restapi/languages" >/dev/null; then
+        echo "Jobe failed its startup check at $runner" >&2
+        exit 1
+    fi
+done
+
+if [ "$MOODLE_SEED_DEMO" = 1 ]; then
+    runuser -u www-data -- php /opt/ioeb-demo/reviewer-demo.php
+fi
 
 echo 'Moodle and I/O Example Builder are ready.'
 exec moodle-docker-php-entrypoint apache2-foreground

@@ -1,29 +1,45 @@
-# Chạy thử I/O Example Builder (Moodle 5.3 LTS)
+# I/O Example Builder reviewer demo
 
-Môi trường demo này chạy **Moodle 5.3 LTS** (`PHP 8.4`, `MariaDB 11.4`), CodeRunner `v5.10.6` và hai thành phần I/O Example Builder (`1.0.0`): `local_io_example_builder` và `quizaccess_io_example_builder`.
+Try the Moodle plugins with a ready-to-use practice quiz, a teacher, and two students. The demo uses Moodle 5.3 LTS, PHP 8.4, MariaDB 11.4, CodeRunner 5.10.6, its adaptive behaviour plugin 1.4.8, I/O Example Builder 1.0.1, and Quiz Integration 1.0.0.
 
-## Khởi động
+## Run with Docker Compose
 
-Clone nhánh `mvp` rồi chạy với Docker Compose v2:
+Start Docker with Linux containers and use Docker Compose v2. The first run downloads the images, Moodle and the pinned plugin releases.
 
 ```bash
-git clone --branch mvp --single-branch https://github.com/thinhnq-ibl/demo-moodle-jobe.git
+git clone --branch v1.0.0 --depth 1 https://github.com/thinhnq-ibl/demo-moodle-jobe.git
 cd demo-moodle-jobe
-docker compose up --build -d
-docker compose logs -f moodle
+docker compose up --build --detach --wait --wait-timeout 600
 ```
 
-Mở Moodle tại [http://localhost:8081](http://localhost:8081) sau khi log báo `Moodle and I/O Example Builder are ready.`. Tài khoản demo là `admin` / `AdminPassword123!`. Có thể đặt `MVP_ADMIN_PASSWORD` trước lần khởi động đầu tiên và `MVP_PORT=8082` nếu cổng `8081` đang được dùng.
+Open [Moodle](http://localhost:8081) and select **I/O Example Builder reviewer demo** in **My courses**. Open **I/O Example Builder practice quiz**. The setup creates this quiz, its CodeRunner question and policy, and the following local demo accounts.
 
-Môi trường sử dụng hai máy chủ Jobe tách biệt: `grading-jobe` cho CodeRunner và `builder-jobe` sau proxy TLS HTTPS (`https://builder-tls`) dành riêng cho I/O Example Builder. Cấu hình `curlsecurityblockedhosts` giữ các dải chặn mặc định và chỉ mở đúng địa chỉ proxy TLS trong mạng nội bộ của demo.
+| Role | Username | Default local demo password |
+| --- | --- | --- |
+| Teacher | `reviewer_teacher` | `ReviewerDemo!2026` |
+| Student | `reviewer_student1` | `ReviewerDemo!2026` |
+| Second student | `reviewer_student2` | `ReviewerDemo!2026` |
+| Site administrator | `admin` | `ReviewerAdmin!2026` |
 
-## Kiểm thử trên Moodle
+Only the loopback interface publishes Moodle. Keep this environment local. To change the port or initial demo passwords, set `MVP_PORT`, `MVP_DEMO_PASSWORD`, or `MVP_ADMIN_PASSWORD` before the first start. You can also put those variables in a local `.env` file. Subsequent starts reuse the database, accounts and coursework.
 
-1. Đăng nhập quản trị và mở [trang kiểm tra kết nối Jobe](http://localhost:8081/local/io_example_builder/health.php). Kiểm tra runner phản hồi và hỗ trợ Python 3.
-2. Tạo khóa học và ghi danh hai tài khoản học viên (có thể thêm tài khoản giảng viên / trợ giảng). Tạo Quiz luyện tập với **Maximum grade = 0**, tắt giới hạn thời gian và dùng **No groups**. Bật **I/O Example Builder** trong thiết lập Quiz.
-3. Thêm câu CodeRunner loại **Python 3** hoặc **Python 3 with input**. Thử đề bài đọc một số nguyên và in gấp đôi với lời giải mẫu `print(2 * int(input()))`.
-4. Trong trang cấu hình chính sách của I/O Example Builder, bật kiểm tra qua **standard input** cho câu hỏi và thiết lập tùy chọn hiển thị output ở phản hồi riêng / kho chung.
-5. Đăng nhập học viên 1, mở I/O Example Builder từ trang Quiz. Nhập input `7`, output kỳ vọng `14`, mô tả quy tắc và kiểm tra phản hồi khớp rồi gửi vào kho. Thử `8 → 17` để kiểm tra phản hồi sai.
-6. Đăng nhập học viên 2, gửi lại `7 → 14` và xác nhận kho chỉ hiển thị một bản. Thử tải tệp `.txt`/`.md` cho phần khai báo AI và xác nhận chỉ giảng viên xem được nội dung văn bản đã thoát HTML.
+Use [REVIEWER.md](REVIEWER.md) for the test steps and expected results. The Compose stack starts separate servers for CodeRunner grading and Builder reference checks. It installs the demo's Caddy CA into Moodle so the Builder can use its dedicated HTTPS endpoint.
 
-Tắt môi trường bằng `docker compose down`. Báo lỗi hoặc đóng góp tại [GitHub Issues](https://github.com/thinhnq-ibl/demo-moodle-jobe/issues).
+If startup fails, inspect the relevant service logs:
+
+```bash
+docker compose ps -a
+docker compose logs moodle export-ca builder-jobe builder-tls grading-jobe mariadb
+```
+
+Stop the demo with `docker compose down`. Its volumes preserve course data and submissions.
+
+## Use an existing Moodle site
+
+Download `io-example-builder-demo-nu.mbz` from the [demo release](https://github.com/thinhnq-ibl/demo-moodle-jobe/releases/tag/v1.0.0). Follow the restore instructions in [REVIEWER.md](REVIEWER.md). You will need permission to restore a Moodle course and an administrator to configure the Builder's dedicated HTTPS Jobe. The course backup carries the quiz, question and Builder policy. Create or enrol test users on your site.
+
+## Plugin source and feedback
+
+- [I/O Example Builder](https://github.com/thinhnq-ibl/moodle-local_io_example_builder)
+- [Quiz Integration](https://github.com/thinhnq-ibl/moodle-quizaccess_io_example_builder)
+- [Report a demo setup issue](https://github.com/thinhnq-ibl/demo-moodle-jobe/issues)

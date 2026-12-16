@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="coderunner">
+    <name><text>Double an integer</text></name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Read one integer from standard input and print twice its value on a single line.</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0</penalty>
+    <hidden>0</hidden>
+    <idnumber>ioeb-double-integer</idnumber>
+    <coderunnertype>python3_w_input</coderunnertype>
+    <prototypetype>0</prototypetype>
+    <customise>0</customise>
+    <validateonsave>0</validateonsave>
+    <answer>print(2 * int(input()))</answer>
+    <testcases>
+      <testcase testtype="0" useasexample="1" hiderestiffail="0" mark="1">
+        <testcode><text></text></testcode>
+        <stdin><text>3</text></stdin>
+        <expected><text>6</text></expected>
+        <extra><text></text></extra>
+        <display><text>SHOW</text></display>
+      </testcase>
+    </testcases>
+  </question>
+</quiz>
