@@ -15,11 +15,11 @@ Each time you repeat these steps on the same course, use fresh inputs. Choose on
 
 | Step | Action | Expected result |
 | --- | --- | --- |
-| 1 | As student 1, open the quiz. Select **I/O Example Builder**. Enter input `7`, expected output `14`, purpose `Checks doubling a positive integer`, and choose no AI assistance. Check the example. | The example matches the teacher's reference output. |
+| 1 | As student 1, open the quiz. Select **Open I/O Example Builder**. Enter input `7`, expected output `14`, purpose `Checks doubling a positive integer`, and choose no AI assistance. Check the example. | The example matches the teacher's reference output. |
 | 2 | Publish the matching example. | The class library shows one entry for `7`, with output `14`. |
 | 3 | As student 1, check input `8` with expected output `17` and a purpose. | The example does not match. The reference output is `16`. |
 | 4 | As student 2, check input `7` again. | The Builder reports a duplicate. The library still contains a single entry for `7`. |
-| 5 | As the editing teacher, open the Builder and choose **Teacher review**. | The review shows the students' recorded checks, including the matching example and the mismatch. |
+| 5 | As the editing teacher, open the Builder and find **Student submissions**. | The published matching example appears with the student's name and purpose. The mismatching example stays in the student's own feedback. |
 
 ## Re-create the course backup
 
