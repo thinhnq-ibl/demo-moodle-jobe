@@ -46,8 +46,8 @@ jobs:
         run: |
           docker compose down --volumes
           MVP_SEED_DEMO=0 docker compose up --detach --wait --wait-timeout 600
-          docker compose cp "$BACKUP" "moodle:/tmp/$BACKUP"
-          docker compose exec -T --user www-data moodle php admin/cli/restore_backup.php --file="/tmp/$BACKUP" --categoryid=1
+          docker compose exec -T --user www-data moodle sh -c 'cat > "$1"' -- "/tmp/$BACKUP" < "$BACKUP"
+          docker compose exec -T --user www-data moodle php admin/cli/restore_backup.php --file="/tmp/$BACKUP" --categoryid=1 --showdebugging
           docker compose exec -T --user www-data moodle php /opt/ioeb-demo/reviewer-demo.php --verify
 
       - uses: actions/upload-artifact@v4
